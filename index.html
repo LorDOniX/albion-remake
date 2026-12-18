@@ -14,17 +14,23 @@
     <div class="title-card">
       <p class="eyebrow">BLUE BYTE · 1995</p>
       <h1 id="title-logo" class="title-logo">ALBION</h1>
+      <section id="drop-zone" class="title-drop-zone" aria-label="Nahrání dat hry" data-en-aria-label="Load game data" hidden>
+        <p class="drop-zone-title" data-en="Drop your Albion game folder or .zip archive here">Přetáhněte sem složku s hrou Albion nebo .zip archiv</p>
+        <p class="drop-zone-hint" data-en="Files stay locally in your browser (IndexedDB) and are never uploaded. Include XLDLIBS (and DRIVERS for OPL2 FM music). Extract GOG installers first.">Soubory zůstávají lokálně v prohlížeči (IndexedDB) a nikam se nenahrávají. Potřeba je složka XLDLIBS (a DRIVERS pro OPL2 FM hudbu). GOG instalátor nejprve rozbalte.</p>
+        <div class="drop-zone-actions">
+          <button type="button" id="import" class="menu-item drop-primary" data-en="Choose game folder">Vybrat složku hry</button>
+          <button type="button" id="import-zip" class="menu-item" data-en="Choose .zip archive">Vybrat .zip archiv</button>
+        </div>
+      </section>
       <nav class="title-menu" aria-label="Hlavní nabídka" data-en-aria-label="Main menu">
-        <button type="button" id="new-game" class="menu-item" disabled data-en="New game">Nová hra</button>
-        <button type="button" id="continue-game" class="menu-item" disabled data-en="Continue">Pokračovat</button>
-        <button type="button" id="open-load" class="menu-item" disabled data-en="Load game">Načíst hru</button>
+        <button type="button" id="new-game" class="menu-item menu-needs-data" disabled data-en="New game">Nová hra</button>
+        <button type="button" id="continue-game" class="menu-item menu-needs-data" disabled data-en="Continue">Pokračovat</button>
+        <button type="button" id="open-load" class="menu-item menu-needs-data" disabled data-en="Load game">Načíst hru</button>
         <button type="button" id="open-settings" class="menu-item" data-en="Port settings">Nastavení portu</button>
-        <button type="button" id="import-dos-save" class="menu-item" disabled data-en="Import DOS save (SAVE.0xx)">Importovat DOS save (SAVE.0xx)</button>
-        <button type="button" id="view-intro" class="menu-item" data-en="Intro">Úvod</button>
-        <button type="button" id="view-ending" class="menu-item" data-en="Ending">Závěr</button>
+        <button type="button" id="import-dos-save" class="menu-item menu-needs-data" disabled data-en="Import DOS save (SAVE.0xx)">Importovat DOS save (SAVE.0xx)</button>
+        <button type="button" id="view-intro" class="menu-item menu-needs-data" data-en="Intro">Úvod</button>
+        <button type="button" id="view-ending" class="menu-item menu-needs-data" data-en="Ending">Závěr</button>
         <button type="button" id="switch-language" class="menu-item">English</button>
-        <button type="button" id="import" class="menu-item" data-en="Choose game folder">Vybrat složku hry</button>
-        <button type="button" id="import-zip" class="menu-item" data-en="Choose .zip archive">Vybrat .zip archiv</button>
       </nav>
       <p class="title-status" id="title-status" role="status" data-en="Loading game data…">Načítám data hry…</p>
       <a class="title-archive" href="./public/xld.html" data-en="XLD archive browser">Prohlížeč archivů XLD</a>

@@ -53,6 +53,7 @@ translatePage();
 
 const importButton = element<HTMLButtonElement>('import');
 const importZipButton = element<HTMLButtonElement>('import-zip');
+const dropZone = element('drop-zone');
 const directory = element<HTMLInputElement>('directory');
 const zipFileInput = element<HTMLInputElement>('zip-file');
 const mapSelect = element<HTMLSelectElement>('map-select');
@@ -3090,6 +3091,8 @@ async function useInstallation(source: Installation, message: string) {
   element('diagnostics').hidden = true;
   game = newGame();
   eventState = new MapEventState(game.events);
+  dropZone.hidden = true;
+  delete titleScreen.dataset.needsData;
   importButton.hidden = true;
   importZipButton.hidden = true;
   setStatus(message);
@@ -3699,9 +3702,14 @@ updateControls();
     }
   }
   void showDataSource();
-  setStatus(tr('Vyberte složku s instalací Albionu (kořen nebo XLDLIBS). Soubory se čtou přímo z disku a uloží se v prohlížeči.',
-    'Choose the folder with the Albion installation (its root or XLDLIBS). The files are read straight from the disk and kept in the browser.'));
+  titleScreen.dataset.needsData = 'true';
+  dropZone.hidden = false;
+  importButton.hidden = false;
+  importZipButton.hidden = false;
+  setStatus('');
 })().catch(error => {
+  titleScreen.dataset.needsData = 'true';
+  dropZone.hidden = false;
   importButton.hidden = false;
   importZipButton.hidden = false;
   setStatus(error instanceof Error ? error.message : String(error), true);

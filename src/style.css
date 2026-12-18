@@ -204,6 +204,26 @@ dd { margin: 0; font: 12px var(--mono); color: var(--green); align-self: center;
   margin: 0 0 26px; font: 700 clamp(44px, 9vw, 64px)/1 var(--albion-font); letter-spacing: .18em;
   color: var(--gold); text-shadow: 2px 2px 0 #2a2010, 0 0 18px #000;
 }
+.title-drop-zone {
+  margin: 0 0 16px; padding: 18px 16px 16px; border: 2px dashed #b9a472; border-radius: 4px;
+  background: #1a1814d9; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.drop-zone-title {
+  margin: 0 0 8px; font: 600 15px/1.35 var(--albion-font); color: var(--gold); text-shadow: 1px 1px 0 #000;
+}
+.drop-zone-hint {
+  margin: 0 0 14px; font-size: 12.5px; line-height: 1.45; color: #d6cbb0;
+}
+.drop-zone-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 440px) { .drop-zone-actions { grid-template-columns: 1fr; } }
+.drop-primary { border-color: #c9b06b; color: #f6e7bd; background: #3b3222e6; }
+.title-screen[data-needs-data="true"] .menu-needs-data { display: none; }
+.title-screen.drop-active .title-card {
+  border-color: var(--gold); box-shadow: 0 0 0 3px #e2c26b66, 0 18px 60px #000c;
+}
+.title-screen.drop-active .title-drop-zone {
+  border-color: var(--gold); background: #2d2618f0; box-shadow: inset 0 0 24px #e2c26b33;
+}
 .title-menu, .menu-list { display: grid; gap: 8px; }
 .menu-item {
   font: 600 16px var(--albion-font); color: var(--ink); text-align: center;
