@@ -19,7 +19,8 @@ const [{ Installation, decodeCzech }, { converse, loadTextVariables, parseDialog
   await Promise.all(['assets', 'dialogue', 'events', 'map', 'npcs', 'state', 'tiles', 'party', 'combat',
     'campaign-script', 'picture', 'places', 'movement2d', 'lighting', 'audio', 'magic', 'monster-ai', 'xmi-player', 'saves', 'dos-save', 'hd'].map(moduleFrom));
 
-const root = 'original-game-czech-language/XLDLIBS';
+const dataDir = process.env.ALBION_DATA ?? 'original-game-czech-language';
+const root = join(dataDir, 'XLDLIBS');
 // The original game is not in git: without it (or without the DOS saves) the tests that read it are skipped.
 const hasData = existsSync(root);
 const test = hasData ? nodeTest : name => nodeTest(name, { skip: `needs the original game data in ${root}` }, () => {});
@@ -3585,7 +3586,7 @@ test('MAIN.EXE full audit fixes: dialogue tags, fled monster XP, frozen AI, QUER
 
 test('OPL2 timbre library, XMI FOR-loops, and JSON save backup roundtrip cleanly', async () => {
   // 1. DRIVERS/ALBISND.OPL parses all 181 Miles Sound System OPL2 timbres across bank 0 (melodic) and bank 127 (drums).
-  const oplPath = 'original-game-czech-language/DRIVERS/ALBISND.OPL';
+  const oplPath = join(dataDir, 'DRIVERS', 'ALBISND.OPL');
   if (existsSync(oplPath)) {
     const timbres = xmiPlayer.parseOplTimbres(new Uint8Array(readFileSync(oplPath)));
     assert.equal(timbres.size, 181);

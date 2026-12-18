@@ -14,7 +14,8 @@ execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', '
 const moduleFrom = name => import(pathToFileURL(join(js, 'src', name + '.js')).href);
 const [{ Installation }, { parseMap }, overview, events] = await Promise.all(['assets', 'map', 'map-overview', 'events'].map(moduleFrom));
 
-const root = 'original-game-czech-language/XLDLIBS';
+const dataDir = process.env.ALBION_DATA ?? 'original-game-czech-language';
+const root = join(dataDir, 'XLDLIBS');
 // The original game is not in git: without it the tests that read it are skipped.
 const hasData = existsSync(root);
 const test = hasData ? nodeTest : name => nodeTest(name, { skip: `needs the original game data in ${root}` }, () => {});
