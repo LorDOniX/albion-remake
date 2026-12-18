@@ -1,0 +1,70 @@
+.catalog-page { max-width: 1600px; }
+.catalog-page .links { flex-wrap: wrap; row-gap: 8px; }
+.catalog-page .links [aria-current] { color: inherit; }
+.catalog-page h2 { margin: 0 0 .45rem; font-size: 1.35rem; }
+.catalog-page h3 { margin: 1.15rem 0 .55rem; font-size: 1rem; }
+.catalog-page a:not(.back) { color: var(--gold); text-decoration: none; }
+.catalog-page a:not(.back):hover { text-decoration: underline; }
+.catalog-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 14px; border-bottom: 1px solid var(--line); }
+.catalog-toolbar label { display: grid; gap: 5px; font-size: .84rem; color: var(--muted); }
+.catalog-toolbar label:has(input) { flex: 1 1 14rem; }
+.catalog-toolbar input, .catalog-toolbar select {
+  min-width: 0; width: 100%; background: #181a19; color: #f2ede1; font: inherit;
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
+}
+.catalog-toolbar output { align-self: end; padding-bottom: 8px; white-space: nowrap; }
+.catalog-split { display: grid; grid-template-columns: minmax(210px, 285px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.catalog-detail { min-width: 0; padding: 16px; }
+.catalog-monsters { max-height: min(66vh, 740px); }
+.catalog-monsters a {
+  display: grid; grid-template-columns: 2rem 1fr; gap: 4px; padding: 9px 14px; align-items: center;
+  border-inline-start: 2px solid transparent;
+}
+.catalog-monsters a[aria-current] { background: #383126; border-inline-start-color: var(--gold); }
+.catalog-id { color: var(--muted); font: .75rem var(--mono); }
+.catalog-monster-overview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(13rem, 1fr); gap: 18px; margin-top: 16px; }
+.catalog-monster-overview h3:first-child { margin-top: 0; }
+.catalog-canvas {
+  display: block; width: 100%; aspect-ratio: 15 / 8; image-rendering: pixelated;
+  border: 1px solid var(--line); border-radius: 6px; background: radial-gradient(ellipse at 50% 80%, #34392c, #131514 73%);
+}
+.catalog-clips, .catalog-preview-controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center; }
+.catalog-clips button { font-size: .85rem; }
+.catalog-stats { margin: 0; font-size: .87rem; }
+.catalog-stats div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.catalog-stats dd { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
+.catalog-stats dt { color: var(--muted); }
+.catalog-related ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: .9rem; }
+.catalog-scroll { overflow: auto; }
+.catalog-table { width: 100%; border-collapse: collapse; font-size: .86rem; text-align: left; font-variant-numeric: tabular-nums; }
+.catalog-table th, .catalog-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.catalog-table thead { background: #252826; color: var(--muted); }
+.catalog-table thead th { white-space: nowrap; }
+.catalog-table thead button { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font-weight: inherit; }
+.catalog-table [aria-sort="ascending"] button::after { content: ' ↑'; }
+.catalog-table [aria-sort="descending"] button::after { content: ' ↓'; }
+.catalog-table tbody tr:last-child > * { border-bottom: 0; }
+.catalog-table tbody tr:hover, .catalog-table tr:target { background: #2b2d28; }
+.catalog-table small { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; }
+.catalog-item-name { min-width: 11rem; }
+.catalog-item-name img { vertical-align: middle; margin-right: 6px; image-rendering: pixelated; }
+.catalog-spells { grid-template-columns: minmax(0, 3fr) minmax(265px, 1.2fr); }
+.catalog-spell-groups > section + section { border-top: 1px solid var(--line); }
+.catalog-spell-groups h2 { padding: 13px 12px 3px; font-size: 1rem; }
+.catalog-spell-table thead th { white-space: normal; }
+.catalog-spell-table th[scope="row"] { min-width: 8rem; }
+.catalog-spell-table td:last-child { min-width: 12rem; }
+.catalog-spell-table a[aria-current] { text-decoration: underline; }
+.catalog-spell-note { flex-basis: 100%; }
+.catalog-spell-preview { position: sticky; top: 12px; }
+.catalog-spell-preview .meta { margin-top: 9px; }
+.catalog-spell-preview .check { padding-inline: 5px; }
+
+@media (max-width: 860px) {
+  .catalog-split { grid-template-columns: minmax(0, 1fr); }
+  .catalog-monsters { max-height: 16rem; }
+  .catalog-spell-preview { position: static; grid-row: 1; }
+}
+@media (max-width: 560px) {
+  .catalog-monster-overview { grid-template-columns: minmax(0, 1fr); }
+}

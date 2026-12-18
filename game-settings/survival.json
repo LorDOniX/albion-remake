@@ -1,0 +1,20 @@
+{
+  "camp": {
+    "minHoursBetweenRests": 8,
+    "durationHours": 8,
+    "rationsPerMember": 2,
+    "recoveryPercent": 50
+  },
+  "recoveryAttributeDivisor": 15,
+  "tiredAfterHours": 24,
+  "exhaustedAfterHours": 48,
+  "exhaustion": {
+    "damagePercent": 10,
+    "strengthPercent": 75,
+    "attributesPercent": 50,
+    "skillsPercent": 50
+  },
+  "poisonDamagePerHour": { "min": 1, "max": 5 },
+  "diseaseAttributeLoss": 1,
+  "trapDamagePercent": { "min": 50, "max": 100 }
+}

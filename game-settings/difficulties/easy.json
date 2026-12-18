@@ -1,0 +1,20 @@
+{
+  "name": "Jednoduchá",
+  "nameEn": "Easy",
+  "description": "Monstra zraňují na 50 %, kouzla družiny na 150 %, léčivá kouzla na 200 %, zkušenosti 250 %, lektvary léčí nejvíce.",
+  "descriptionEn": "Monsters deal 50% damage, party spells 150%, healing spells 200%, experience 250%, potions heal the most.",
+  "settings": {
+    "combat": { "monsterDamagePercent": 50 },
+    "spells": { "rules": { "partyDamagePercent": 150, "healingPercent": 200 } },
+    "leveling": { "experiencePercent": 250 },
+    "potions": {
+      "76": { "healthPercent": 60 },
+      "77": { "healthPercent": 100 },
+      "78": { "healthPercent": 100 },
+      "79": { "magicPercent": 40 },
+      "80": { "magicPercent": 75 },
+      "81": { "magicPercent": 100 },
+      "291": { "healthPercent": 80 }
+    }
+  }
+}

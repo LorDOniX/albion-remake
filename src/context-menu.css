@@ -1,0 +1,45 @@
+.context-menu {
+  position: fixed; inset: auto; margin: 0; z-index: 30; min-width: 190px; padding: 6px; color: var(--ink, #f3e9cc);
+  background: var(--slab-bg, #4b4840); border: 3px ridge #8d8571; border-radius: 3px; box-shadow: 0 8px 26px #000c;
+  font: 15px var(--albion-font);
+}
+.context-title { padding: 3px 8px 6px; color: var(--gold); font-weight: 700; text-align: center; border-bottom: 1px solid #8d857199; margin-bottom: 4px; }
+.context-menu button {
+  display: flex; width: 100%; justify-content: space-between; gap: 18px; align-items: center;
+  padding: 5px 9px; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 2px; text-align: left;
+}
+.context-menu button:hover:enabled, .context-menu button:focus-visible { background: #1d1b17c7; color: var(--gold); outline: none; }
+.context-menu kbd { font-size: 10px; color: #d9cfae; border-color: #8d857199; }
+.context-menu hr { border: 0; border-top: 1px solid #8d857199; margin: 4px 2px; }
+
+/* MAP_PUM.C pop-up menu as in the DOS version: stone, a double gold frame with corner studs, bevelled entries. */
+.context-menu[data-dos] {
+  --dos-edge: inset 1px 1px #aaa396aa, inset -1px -1px #151410c2;
+  min-width: 0; padding: .3em .45em .45em; color: #f3f0ea; overflow: visible;
+  background: linear-gradient(#25221b52, #25221b52), var(--slab, none) center / 22em, #292822;
+  border: .28em double #e0b850; border-radius: 0; box-shadow: .15em .2em 0 #0009, 0 3px 15px #0008;
+  font: clamp(13px, 2.7vmin, 30px)/1.12 var(--albion-font); text-shadow: .09em .09em #080807;
+  cursor: var(--dos-cursor, default);
+}
+.context-menu[data-dos]::before, .context-menu[data-dos]::after {
+  content: ''; position: absolute; width: .32em; height: .32em;
+  background: #f6d46a; border: 1px solid #6b5420; box-shadow: inset -1px -1px #a57d26;
+}
+.context-menu[data-dos]::before { left: -.36em; top: -.36em; }
+.context-menu[data-dos]::after { right: -.36em; bottom: -.36em; }
+.context-menu[data-dos] .context-title {
+  margin: 0 -.45em .3em; padding: .05em .7em .25em; color: #fff; font: inherit; font-size: 1.12em;
+  font-weight: 700; letter-spacing: .03em; border-bottom: .14em solid #e0b850; text-shadow: .1em .1em #000;
+}
+.context-menu[data-dos] button {
+  justify-content: center; margin-top: .22em; padding: .14em .8em; border-radius: 0;
+  background: #1c1b1938; box-shadow: var(--dos-edge); white-space: nowrap; cursor: var(--dos-cursor, pointer);
+}
+.context-menu[data-dos] button[data-tone="gold"] { color: #f8d467; }
+.context-menu[data-dos] button:hover:enabled, .context-menu[data-dos] button:focus-visible {
+  background: #f3f0ea29; color: #fff;
+}
+.context-menu[data-dos] button[aria-disabled="true"] { color: #ff9a7d; cursor: default; }
+.context-menu[data-dos] button[aria-disabled="true"][data-tone="gold"] { color: #f8d467; }
+.context-menu[data-dos] button[data-tone="gold"]:hover:enabled, .context-menu[data-dos] button[data-tone="gold"]:focus-visible { color: #ffe08a; }
+.context-menu[data-dos] hr { border: 0; margin: .3em 0 0; }

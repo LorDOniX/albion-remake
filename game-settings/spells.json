@@ -1,0 +1,249 @@
+{
+  "rules": {
+    "partyDamagePercent": 100,
+    "healingPercent": 100,
+    "magicTalentToStrength": 4,
+    "maxSpellStrength": 10000,
+    "itemSpellStrength": 50,
+    "lifeCostWhenOutOfMagic": { "basePercent": 50, "staminaPercent": 150 },
+    "temporaryEffectRounds": 10,
+    "freezeRounds": 3,
+    "berserk": { "lifeCostPercent": 25, "strengthPercent": 150 },
+    "drainPercent": 30,
+    "panicMoraleLoss": { "base": 10, "strengthPercent": 25 },
+    "shieldHours": 10
+  },
+  "spells": {
+    "1": { "name": "Trnová past", "school": "Dži-Kas", "cost": 16, "level": 12, "combat": { "condition": "lamed" } },
+    "4": { "name": "Spěch", "school": "Dži-Kas", "cost": 12, "level": 10, "combat": { "hurry": true } },
+    "5": { "name": "Pohled na život", "school": "Dži-Kas", "cost": 5, "level": 4, "combat": { "inspect": true } },
+    "6": {
+      "name": "Zmrzlá štěpina",
+      "school": "Dži-Kas",
+      "cost": 14,
+      "level": 4,
+      "combat": { "damage": 27, "freeze": true }
+    },
+    "7": {
+      "name": "Zmrzlý krystal",
+      "school": "Dži-Kas",
+      "cost": 20,
+      "level": 7,
+      "combat": { "damage": 18, "freeze": true, "fullStrength": true }
+    },
+    "8": {
+      "name": "Zmrzlá lavina",
+      "school": "Dži-Kas",
+      "cost": 30,
+      "level": 9,
+      "combat": { "damage": 27, "freeze": true, "fullStrength": true }
+    },
+    "9": {
+      "name": "Lehké hojení",
+      "school": "Dži-Kas",
+      "cost": 5,
+      "level": 3,
+      "combat": { "heal": 25 },
+      "field": { "heal": 25 }
+    },
+    "10": { "name": "Oslepující jiskra", "school": "Dži-Kas", "cost": 5, "level": 3, "combat": { "blind": true } },
+    "11": {
+      "name": "Oslepující paprsek",
+      "school": "Dži-Kas",
+      "cost": 8,
+      "level": 5,
+      "combat": { "blind": true, "fullStrength": true }
+    },
+    "12": {
+      "name": "Oslepující bouře",
+      "school": "Dži-Kas",
+      "cost": 12,
+      "level": 10,
+      "combat": { "blind": true, "fullStrength": true }
+    },
+    "13": { "name": "Uspávací výtrusy", "school": "Dži-Kas", "cost": 6, "level": 4, "combat": { "sleep": true } },
+    "14": {
+      "name": "Trnová past",
+      "school": "Dži-Kas",
+      "cost": 8,
+      "level": 8,
+      "combat": { "trap": { "damage": 24 }, "area": "one" }
+    },
+    "15": {
+      "name": "Odstranění pasti",
+      "school": "Dži-Kas",
+      "cost": 3,
+      "level": 8,
+      "combat": { "disarm": true, "area": "one" }
+    },
+    "17": {
+      "name": "Vyléčit opilost",
+      "school": "Dži-Kas",
+      "cost": 7,
+      "level": 5,
+      "combat": { "cure": ["drunk"] },
+      "field": { "cure": ["drunk"] }
+    },
+    "18": {
+      "name": "Vyléčit slepotu",
+      "school": "Dži-Kas",
+      "cost": 7,
+      "level": 5,
+      "combat": { "cure": ["blind"] },
+      "field": { "cure": ["blind"] }
+    },
+    "19": {
+      "name": "Vyléčit otravu",
+      "school": "Dži-Kas",
+      "cost": 7,
+      "level": 5,
+      "combat": { "cure": ["poisoned"] },
+      "field": { "cure": ["poisoned"] }
+    },
+    "20": { "name": "Houbovitost", "school": "Dži-Kas", "cost": 24, "level": 15, "combat": { "damage": 120 } },
+    "21": { "name": "Světlo", "school": "Dži-Kas", "cost": 4, "level": 3, "field": { "light": true } },
+    "31": {
+      "name": "Regenerace",
+      "school": "Druidská",
+      "cost": 30,
+      "level": 6,
+      "combat": {
+        "cure": ["poisoned", "diseased", "lamed", "drunk", "blind", "panic", "asleep", "insane", "irritated"],
+        "heal": 100
+      },
+      "field": {
+        "cure": ["poisoned", "diseased", "lamed", "drunk", "blind", "panic", "asleep", "insane", "irritated"],
+        "heal": 100
+      }
+    },
+    "32": { "name": "Pohled na mapu", "school": "Druidská", "cost": 8, "level": 5, "field": { "map": true } },
+    "33": {
+      "name": "životabudič",
+      "school": "Druidská",
+      "cost": 60,
+      "level": 13,
+      "combat": {
+        "cure": ["poisoned", "diseased", "lamed", "drunk", "blind", "panic", "asleep", "insane", "irritated"],
+        "heal": 100
+      },
+      "field": {
+        "cure": ["poisoned", "diseased", "lamed", "drunk", "blind", "panic", "asleep", "insane", "irritated"],
+        "heal": 100
+      }
+    },
+    "34": { "name": "Teleport", "school": "Druidská", "cost": 12, "level": 10, "combat": { "blink": true } },
+    "35": {
+      "name": "Hojení",
+      "school": "Druidská",
+      "cost": 20,
+      "level": 6,
+      "combat": { "heal": 60 },
+      "field": { "heal": 60 }
+    },
+    "36": { "name": "Rychlý ústup", "school": "Druidská", "cost": 15, "level": 5, "combat": { "flee": true } },
+    "39": { "name": "Hněv Bohyně", "school": "Druidská", "cost": 160, "level": 22, "combat": { "mega": true } },
+    "40": { "name": "Dráždění", "school": "Druidská", "cost": 18, "level": 8, "combat": { "condition": "irritated" } },
+    "41": { "name": "Zotavení se", "school": "Druidská", "cost": 10, "level": 4, "field": { "recover": true } },
+    "61": { "name": "Berserk", "school": "Osvícených", "cost": 12, "level": 7, "combat": { "berserk": true } },
+    "62": { "name": "Zahnat démona", "school": "Osvícených", "cost": 20, "level": 10, "combat": { "banish": "demon" } },
+    "63": { "name": "Zahnat démony", "school": "Osvícených", "cost": 45, "level": 15, "combat": { "banish": "demon" } },
+    "64": { "name": "Démonní exodus", "school": "Osvícených", "cost": 70, "level": 20, "combat": { "banish": "demon" } },
+    "65": { "name": "Malá ohnivá koule", "school": "Osvícených", "cost": 6, "level": 5, "combat": { "damage": 16 } },
+    "66": { "name": "Magický štít", "school": "Osvícených", "cost": 25, "level": 8, "combat": { "shield": "ally" } },
+    "67": {
+      "name": "Hojení",
+      "school": "Osvícených",
+      "cost": 10,
+      "level": 5,
+      "combat": { "heal": 40 },
+      "field": { "heal": 40 }
+    },
+    "68": { "name": "Nahlodávání", "school": "Osvícených", "cost": 15, "level": 4, "combat": { "panic": true } },
+    "69": { "name": "šok", "school": "Osvícených", "cost": 25, "level": 8, "combat": { "panic": true } },
+    "70": { "name": "Panika", "school": "Osvícených", "cost": 32, "level": 12, "combat": { "panic": true } },
+    "91": { "name": "Ohnivá koule", "school": "Kenget Kamulos", "cost": 6, "level": 5, "combat": { "damage": 22 } },
+    "92": {
+      "name": "úder blesku",
+      "school": "Kenget Kamulos",
+      "cost": 10,
+      "level": 6,
+      "combat": { "damage": 33, "undefended": true }
+    },
+    "93": { "name": "Ohnivý déšť", "school": "Kenget Kamulos", "cost": 14, "level": 7, "combat": { "damage": 22 } },
+    "94": { "name": "Hrom", "school": "Kenget Kamulos", "cost": 22, "level": 8, "combat": { "damage": 36 } },
+    "95": { "name": "Ohnivý pozdrav", "school": "Kenget Kamulos", "cost": 18, "level": 10, "combat": { "damage": 20 } },
+    "96": { "name": "Hromobití", "school": "Kenget Kamulos", "cost": 35, "level": 14, "combat": { "damage": 40 } },
+    "97": {
+      "name": "Blesková past",
+      "school": "Kenget Kamulos",
+      "cost": 20,
+      "level": 10,
+      "combat": { "trap": { "damage": 30, "lasting": true }, "area": "one" }
+    },
+    "98": {
+      "name": "Velká blesková past",
+      "school": "Kenget Kamulos",
+      "cost": 55,
+      "level": 15,
+      "combat": { "trap": { "damage": 30, "lasting": true }, "area": "row" }
+    },
+    "99": {
+      "name": "Blesková mina",
+      "school": "Kenget Kamulos",
+      "cost": 10,
+      "level": 8,
+      "combat": { "trap": { "damage": 42 }, "area": "one" }
+    },
+    "100": {
+      "name": "Velká blesková mina",
+      "school": "Kenget Kamulos",
+      "cost": 35,
+      "level": 13,
+      "combat": { "trap": { "damage": 42 }, "area": "row" }
+    },
+    "101": { "name": "Kradení života", "school": "Kenget Kamulos", "cost": 15, "level": 9, "combat": { "drain": "health" } },
+    "102": { "name": "Kradení magie", "school": "Kenget Kamulos", "cost": 15, "level": 9, "combat": { "drain": "magic" } },
+    "103": { "name": "Osobní ochrana", "school": "Kenget Kamulos", "cost": 35, "level": 10, "combat": { "shield": "self" } },
+    "104": { "name": "Kamulosův pohled", "school": "Kenget Kamulos", "cost": 60, "level": 25, "combat": { "banish": "any" } },
+    "105": {
+      "name": "Odstranění pasti",
+      "school": "Kenget Kamulos",
+      "cost": 12,
+      "level": 10,
+      "combat": { "disarm": true, "area": "one" }
+    },
+    "121": { "name": "Kouzlo 121", "school": "Škola 5", "cost": 1, "level": 0 },
+    "122": { "name": "Kouzlo 122", "school": "Škola 5", "cost": 1, "level": 0 },
+    "123": { "name": "Kouzlo 123", "school": "Škola 5", "cost": 1, "level": 0 },
+    "124": { "name": "Kouzlo 124", "school": "Škola 5", "cost": 1, "level": 0 },
+    "151": { "name": "Panika", "school": "Monstra", "cost": 1, "level": 0, "combat": { "panic": true } },
+    "152": { "name": "Jedovatý vánek", "school": "Monstra", "cost": 1, "level": 0, "combat": { "condition": "poisoned" } },
+    "153": { "name": "Dráždění", "school": "Monstra", "cost": 1, "level": 0, "combat": { "condition": "irritated" } },
+    "154": { "name": "Morový vánek", "school": "Monstra", "cost": 1, "level": 0, "combat": { "condition": "diseased" } },
+    "156": { "name": "Kouzlo 156", "school": "Monstra", "cost": 0, "level": 0 },
+    "157": { "name": "Kouzlo 157", "school": "Monstra", "cost": 0, "level": 0 },
+    "158": { "name": "Kouzlo 158", "school": "Monstra", "cost": 0, "level": 0 },
+    "159": { "name": "Kouzlo 159", "school": "Monstra", "cost": 0, "level": 0 },
+    "181": { "name": "Kouzlo 181", "school": "Škola 7", "cost": 1, "level": 1 },
+    "182": { "name": "Kouzlo 182", "school": "Škola 7", "cost": 1, "level": 1 },
+    "183": { "name": "Kouzlo 183", "school": "Škola 7", "cost": 1, "level": 1 },
+    "184": { "name": "Kouzlo 184", "school": "Škola 7", "cost": 1, "level": 1 },
+    "185": { "name": "Kouzlo 185", "school": "Škola 7", "cost": 1, "level": 1 },
+    "186": { "name": "Kouzlo 186", "school": "Škola 7", "cost": 1, "level": 1 },
+    "187": { "name": "Kouzlo 187", "school": "Škola 7", "cost": 1, "level": 1 },
+    "188": { "name": "Kouzlo 188", "school": "Škola 7", "cost": 1, "level": 1 },
+    "189": { "name": "Kouzlo 189", "school": "Škola 7", "cost": 1, "level": 1 },
+    "190": { "name": "Kouzlo 190", "school": "Škola 7", "cost": 1, "level": 1 },
+    "191": { "name": "Kouzlo 191", "school": "Škola 7", "cost": 1, "level": 1 },
+    "192": { "name": "Kouzlo 192", "school": "Škola 7", "cost": 1, "level": 1 },
+    "193": { "name": "Kouzlo 193", "school": "Škola 7", "cost": 1, "level": 1 },
+    "194": { "name": "Kouzlo 194", "school": "Škola 7", "cost": 1, "level": 1 },
+    "195": { "name": "Kouzlo 195", "school": "Škola 7", "cost": 1, "level": 1 },
+    "196": { "name": "Kouzlo 196", "school": "Škola 7", "cost": 1, "level": 1 },
+    "197": { "name": "Kouzlo 197", "school": "Škola 7", "cost": 1, "level": 1 },
+    "198": { "name": "Kouzlo 198", "school": "Škola 7", "cost": 1, "level": 1 },
+    "199": { "name": "Kouzlo 199", "school": "Škola 7", "cost": 1, "level": 1 },
+    "200": { "name": "Kouzlo 200", "school": "Škola 7", "cost": 1, "level": 1 },
+    "201": { "name": "Kouzlo 201", "school": "Škola 7", "cost": 1, "level": 1 }
+  }
+}

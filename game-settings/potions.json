@@ -1,0 +1,12 @@
+{
+  "76": { "name": "zelený léč. lektvar", "healthPercent": 25 },
+  "77": { "name": "tyrkys. léč. lektvar", "healthPercent": 50 },
+  "78": { "name": "modrý léčivý lektvar", "healthPercent": 75 },
+  "79": { "name": "červený lektvar", "magicPercent": 20 },
+  "80": { "name": "fialový lektvar", "magicPercent": 40 },
+  "81": { "name": "modrý lektvar", "magicPercent": 60 },
+  "291": { "name": "stimulační nápoj", "healthPercent": 40 },
+  "401": { "name": "protijed", "cure": "poisoned" },
+  "402": { "name": "lék proti šílenství", "cure": "insane" },
+  "403": { "name": "antibiotikum", "cure": "diseased" }
+}

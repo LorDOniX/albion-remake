@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#171819" />
+  <title>Hudba (Jukebox) · Albion</title>
+</head>
+<body>
+  <main class="catalog-page jukebox-page">
+    <header class="header">
+      <div>
+        <nav class="links" aria-label="Stránky Albionu">
+          <a class="back" href="../">← Zpět do hry</a>
+          <a class="back" href="maps.html">Mapy</a>
+          <a class="back" href="xld.html">Archivy XLD</a>
+          <a class="back" href="monsters.html">Monstra</a>
+          <a class="back" href="items.html">Předměty</a>
+          <a class="back" href="spells.html">Kouzla</a>
+          <a class="back" href="jukebox.html" aria-current="page">Hudba</a>
+        </nav>
+        <h1>Albion Jukebox (SONGS0.XLD)</h1>
+        <p class="source" id="source" role="status">Hledám data Albionu…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="choose-directory">Vybrat složku hry</button>
+        <input type="file" id="directory" webkitdirectory multiple hidden />
+      </div>
+    </header>
+
+    <section class="jukebox-controls" aria-label="Ovládání přehrávače">
+      <div class="jukebox-now">
+        <strong id="now-playing">Žádná skladba nehraje</strong>
+        <span id="now-detail" class="jukebox-meta"></span>
+      </div>
+      <div class="jukebox-bar">
+        <button type="button" id="jb-stop">■ Zastavit</button>
+        <button type="button" id="jb-export" disabled>⬇ Exportovat .WAV</button>
+        <label>Syntezátor
+          <select id="jb-engine">
+            <option value="auto">Auto (WAVELIB0 + OPL2 FM)</option>
+            <option value="opl">Čistý OPL2/AdLib FM (ALBISND.OPL)</option>
+            <option value="wavetable">Wavetable (WAVELIB0 + GM)</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="jb-sb16" checked /> SB16 teplý filtr</label>
+        <label>Hlasitost <input type="range" id="jb-volume" min="0" max="100" value="75" /></label>
+      </div>
+    </section>
+
+    <div id="tracks" class="jukebox-grid"></div>
+  </main>
+  <script type="module" src="../src/jukebox.ts"></script>
+</body>
+</html>

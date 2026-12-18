@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#171819" />
+  <title>Monstra · Albion</title>
+</head>
+<body>
+  <main class="catalog-page" data-catalog="monsters">
+    <header class="header">
+      <div>
+        <nav class="links" aria-label="Stránky Albionu">
+          <a class="back" href="../">← Zpět do hry</a>
+          <a class="back" href="maps.html">Mapy</a>
+          <a class="back" href="xld.html">Archivy XLD</a>
+          <a class="back" href="monsters.html">Monstra</a>
+          <a class="back" href="items.html">Předměty</a>
+          <a class="back" href="spells.html">Kouzla</a>
+        </nav>
+        <h1>Monstra</h1>
+        <p class="source" id="source" role="status">Hledám data Albionu…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="choose-directory">Vybrat složku hry</button>
+        <input type="file" id="directory" webkitdirectory multiple hidden />
+      </div>
+    </header>
+    <div id="catalog"></div>
+  </main>
+  <script type="module" src="../src/catalog.ts"></script>
+</body>
+</html>

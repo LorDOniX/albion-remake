@@ -1,0 +1,73 @@
+.story-page { max-width: 1400px; }
+.play-options { display: flex; flex-direction: column; gap: 2px; margin-right: 8px; }
+.actions { align-items: center; }
+
+.story-layout { display: grid; grid-template-columns: minmax(220px, 290px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.story-toc { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.story-toc .panel-head { min-height: 0; }
+.toc { margin: 0; padding: 8px 10px 12px 12px; list-style: none; font-size: .82rem; }
+.toc > li { margin-top: 8px; }
+.toc > li > a { color: var(--gold); font-weight: 650; text-decoration: none; }
+.toc ol { margin: 4px 0 0; padding-left: 10px; list-style: none; }
+.toc ol a { display: block; padding: 2px 0; color: var(--muted); text-decoration: none; }
+.toc a:hover { color: #f2ede1; text-decoration: underline; }
+
+.story-content { min-width: 0; }
+.story-intro { padding: 14px 16px; margin-bottom: 14px; }
+.story-intro p { margin: 0 0 8px; line-height: 1.5; }
+.story-intro p:last-child { margin: 0; }
+.chapter { scroll-margin-top: 12px; }
+.chapter > h2 { margin: 22px 0 10px; font-size: 1.35rem; }
+.chapter > h2 .number, .segment h3 .number { color: var(--gold); font: 600 .8em var(--mono); margin-right: 4px; }
+.segment { padding: 14px 16px; margin-bottom: 12px; scroll-margin-top: 12px; }
+.segment:target { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.segment-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.segment-head h3 { margin: 0; font-size: 1.02rem; flex: 1 1 auto; }
+.badge { padding: 2px 8px; border-radius: 99px; background: #23412b; color: #9be3ad; font-size: .72rem; font-weight: 650; }
+.copy { padding: 3px 9px; font-size: .78rem; }
+
+.route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0; padding: 0; list-style: none; }
+.route li { display: flex; align-items: center; gap: 2px; }
+.route li + li::before { content: '→'; color: var(--muted); margin: 0 4px 0 2px; }
+.route a {
+  padding: 2px 7px; border: 1px solid #6b5438; border-radius: 5px; background: #2b2620;
+  color: var(--gold); font: 600 .78rem var(--mono); text-decoration: none;
+}
+.route a:hover { filter: brightness(1.25); }
+.route .group { padding: 2px 4px; border: 1px dashed #6b5438; border-radius: 6px; }
+
+.segment-text { margin: 0 0 12px; line-height: 1.55; font-size: .9rem; }
+.segment-text code { font: .82rem var(--mono); color: #d9c8a5; }
+.segment-text a { color: var(--gold); }
+.segment-text .map-ref { font-family: var(--mono); }
+.coord {
+  padding: 0; border: 0; border-bottom: 1px dashed var(--gold); background: none;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.coord:hover { color: var(--gold); }
+.coord-menu {
+  position: absolute; z-index: 20; min-width: 220px; padding: 8px 10px;
+  border: 1px solid #6b5438; border-radius: 7px; background: #1d1e1e; box-shadow: 0 6px 18px #000a; font-size: .82rem;
+}
+.coord-menu .meta { margin-bottom: 6px; }
+.coord-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.coord-row a, .segment-details a { color: var(--gold); }
+a.play { color: #9be3ad; }
+
+.map-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.map-card { padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; background: #1b1d1c; font-size: .8rem; }
+.map-card .meta { margin: 3px 0 6px; font-size: .74rem; }
+.map-card-title { font-weight: 650; }
+.map-card .map-id { font-family: var(--mono); text-decoration: none; }
+.map-card-links { display: flex; gap: 12px; }
+.map-card .exits { margin: 6px 0 0; color: var(--muted); font-size: .74rem; line-height: 1.6; }
+.map-card .exits a { font-family: var(--mono); color: var(--muted); text-decoration: none; }
+.map-card .exits a.on-route { color: var(--gold); }
+.segment-details h4 { margin: 14px 0 6px; font-size: .82rem; color: var(--muted); font-weight: 600; }
+.transitions { margin: 0; padding-left: 1.1rem; font-size: .8rem; line-height: 1.7; }
+.transitions strong { font-family: var(--mono); }
+
+@media (max-width: 900px) {
+  .story-layout { grid-template-columns: minmax(0, 1fr); }
+  .story-toc { position: static; max-height: 18rem; }
+}

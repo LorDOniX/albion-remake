@@ -1,0 +1,114 @@
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import { defineConfig, type Connect, type Plugin } from 'vite';
+
+// The helper pages live in public/ as named HTML files; the old folder addresses (/xld, /xld/, …) still lead there.
+const PAGES = ['xld', 'maps', 'story', 'monsters', 'items', 'spells', 'jukebox'];
+
+function directoryRoutes(): Plugin {
+  const redirect: Connect.NextHandleFunction = (request, response, next) => {
+    const url = request.url ?? '';
+    const query = url.indexOf('?');
+    const path = query < 0 ? url : url.slice(0, query);
+    const page = PAGES.find(name => path === `/${name}` || path === `/${name}/` || path === `/${name}/index.html`);
+    if (!page) return next();
+    response.writeHead(308, { Location: `/public/${page}.html` + (query < 0 ? '' : url.slice(query)) });
+    response.end();
+  };
+  return {
+    name: 'albion-directory-routes',
+    configureServer(server) { server.middlewares.use(redirect); },
+    configurePreviewServer(server) { server.middlewares.use(redirect); },
+  };
+}
+
+// Dev only: serves XLDLIBS from ALBION_DATA (default original-game-czech-language) at /__albion and those of the English
+// game from ALBION_DATA_EN (default game-en) at /__albion-en, so the game starts without a folder picker.
+function gameData(): Plugin {
+  return { name: 'albion-game-data', apply: 'serve', configureServer(server) {
+    serveData(server.middlewares, '/__albion', process.env.ALBION_DATA ?? 'original-game-czech-language');
+    serveData(server.middlewares, '/__albion-en', process.env.ALBION_DATA_EN ?? 'game-en');
+  } };
+}
+
+function serveData(middlewares: Connect.Server, route: string, folder: string) {
+  const root = resolve(folder);
+  const libs = [join(root, 'XLDLIBS'), root].find(path => {
+    try { return statSync(join(path, 'MAPDATA1.XLD')).isFile(); } catch { return false; }
+  });
+  if (!libs) return;
+  const drivers = join(root, 'DRIVERS');
+  const hasDrivers = (() => { try { return statSync(drivers).isDirectory(); } catch { return false; } })();
+  middlewares.use(route, (request, response, next) => {
+    const path = decodeURIComponent((request.url ?? '/').split('?')[0]).replace(/^\/+/, '');
+    if (path === 'manifest.json') {
+      const files = readdirSync(libs, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile())
+        .map(entry => relative(libs, join(entry.parentPath, entry.name)).split(sep).join('/'));
+      if (hasDrivers) {
+        for (const name of ['ALBISND.OPL', 'ALBISND.AD']) {
+          try { if (statSync(join(drivers, name)).isFile()) files.push(`DRIVERS/${name}`); } catch { /* ignore */ }
+        }
+      }
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ files }));
+      return;
+    }
+    const base = path.startsWith('DRIVERS/') && hasDrivers ? root : libs;
+    const file = resolve(base, path);
+    if (!file.startsWith(base + sep)) { response.statusCode = 403; response.end(); return; }
+    try {
+      if (!statSync(file).isFile()) return next();
+    } catch { response.statusCode = 404; response.end(); return; }
+    response.setHeader('Content-Type', 'application/octet-stream');
+    createReadStream(file).pipe(response);
+  });
+}
+
+// Build only: emits optional server.htaccess and PWA static files (manifest, icon, service worker) into dist/.
+function serverHtaccess(): Plugin {
+  return {
+    name: 'albion-server-htaccess',
+    apply: 'build',
+    generateBundle() {
+      const htaccess = resolve('server.htaccess');
+      if (existsSync(htaccess)) {
+        this.emitFile({ type: 'asset', fileName: '.htaccess', source: readFileSync(htaccess, 'utf8') });
+      }
+      for (const name of ['manifest.webmanifest', 'icon.svg', 'sw.js']) {
+        this.emitFile({ type: 'asset', fileName: name, source: readFileSync(resolve('public', name), 'utf8') });
+      }
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  // public/ holds the helper pages, which Vite has to process, so it is not Vite's static asset folder.
+  publicDir: false,
+  plugins: [directoryRoutes(), gameData(), serverHtaccess()],
+  build: {
+    rolldownOptions: {
+      input: {
+        game: resolve('index.html'),
+        ...Object.fromEntries(PAGES.map(page => [page, resolve(`public/${page}.html`)])),
+      },
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-three', test: /node_modules\/three/ },
+            { name: 'combat-engine', test: /src\/(combat|combat-spells|combat-ui|combat-art|monster-ai)\.ts$/ },
+            { name: 'party-ui', test: /src\/(party|party-ui|places|dialogue|dialogue-ui)\.ts$/ },
+            { name: 'audio-synth', test: /src\/(audio|xmi-player)\.ts$/ },
+            { name: 'world-render', test: /src\/(scene|scene2d|automap|indexed-gl|upscale-gl|hd|lighting|shade-table)\.ts$/ },
+          ],
+        },
+      },
+    },
+  },
+  server: {
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/original-game-czech-language/**', '**/game-en/**'],
+    },
+  },
+});

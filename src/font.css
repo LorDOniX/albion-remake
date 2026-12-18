@@ -1,0 +1,14 @@
+@font-face {
+  font-family: "Albion DOS";
+  src: url("../fonts/albion-dos.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Albion DOS Mono";
+  src: url("../fonts/albion-dos-mono.ttf") format("truetype");
+  font-display: swap;
+}
+:root {
+  --albion-font: "Albion DOS", Arial, sans-serif;
+  --mono: "Albion DOS Mono", ui-monospace, monospace;
+}

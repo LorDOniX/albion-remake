@@ -1,0 +1,20 @@
+{
+  "name": "Normální",
+  "nameEn": "Normal",
+  "description": "Monstra zraňují na 75 %, kouzla družiny na 125 %, léčivá kouzla na 150 %, zkušenosti 150 %, lektvary léčí více.",
+  "descriptionEn": "Monsters deal 75% damage, party spells 125%, healing spells 150%, experience 150%, potions heal more.",
+  "settings": {
+    "combat": { "monsterDamagePercent": 75 },
+    "spells": { "rules": { "partyDamagePercent": 125, "healingPercent": 150 } },
+    "leveling": { "experiencePercent": 150 },
+    "potions": {
+      "76": { "healthPercent": 40 },
+      "77": { "healthPercent": 70 },
+      "78": { "healthPercent": 100 },
+      "79": { "magicPercent": 30 },
+      "80": { "magicPercent": 55 },
+      "81": { "magicPercent": 80 },
+      "291": { "healthPercent": 60 }
+    }
+  }
+}

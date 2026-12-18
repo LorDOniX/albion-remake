@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Prohlížeč map Albionu s popisky událostí." />
+  <meta name="theme-color" content="#171819" />
+  <title>Mapy · Albion</title>
+</head>
+<body>
+  <main class="maps-page">
+    <header class="header">
+      <div>
+        <nav class="links"><a class="back" href="../">← Zpět do hry</a> <a class="back" href="story.html">Příběh</a> <a class="back" href="xld.html">Archivy XLD</a> <a class="back" href="monsters.html">Monstra</a> <a class="back" href="items.html">Předměty</a> <a class="back" href="spells.html">Kouzla</a></nav>
+        <h1>Mapy</h1>
+        <p class="source" id="source" role="status">Hledám data Albionu…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="choose-directory">Vybrat složku hry</button>
+        <input type="file" id="directory" webkitdirectory multiple hidden />
+      </div>
+    </header>
+    <div class="maps-workspace">
+      <section class="panel" aria-labelledby="maps-title">
+        <div class="panel-head">
+          <h2 id="maps-title">Mapy <span id="map-count"></span></h2>
+          <label class="sr-only" for="map-filter">Filtrovat mapy</label>
+          <input type="search" id="map-filter" placeholder="Číslo nebo název mapy" />
+          <div class="segmented kind-filter" role="group" aria-label="Typ mapy">
+            <button type="button" data-kind="" aria-pressed="true">Vše</button>
+            <button type="button" data-kind="2d" aria-pressed="false">2D</button>
+            <button type="button" data-kind="3d" aria-pressed="false">3D</button>
+          </div>
+        </div>
+        <p class="empty" id="map-empty">Načítám seznam map…</p>
+        <ul class="rows" id="maps" aria-label="Mapy"></ul>
+      </section>
+
+      <section class="panel viewer" aria-labelledby="map-title">
+        <div class="panel-head viewer-head">
+          <div>
+            <h2 id="map-title">Vyberte mapu</h2>
+            <p class="meta" id="map-meta"></p>
+          </div>
+          <div class="detail-actions">
+            <div class="slot-nav" role="group" aria-label="Procházení map">
+              <button type="button" class="secondary" id="map-prev">← Předchozí</button>
+              <button type="button" class="secondary" id="map-next">Další →</button>
+            </div>
+            <a class="button" id="play" target="_blank" rel="noopener" hidden>Hrát od vstupu</a>
+            <button class="secondary" id="practice-combat" type="button" disabled>Cvičný souboj</button>
+            <div class="play-options" role="group" aria-label="Spuštění hry">
+              <label class="check" title="Tmavé mapy jako za dne, ve 3D bez mlhy"><input type="checkbox" id="play-light" /> Plné světlo</label>
+              <label class="check" title="Panel s výběrem map, texturami a diagnostikou"><input type="checkbox" id="play-debug" /> Režim ladění</label>
+            </div>
+          </div>
+        </div>
+        <div class="map-toolbar">
+          <div class="segmented" role="group" aria-label="Vzhled mapy">
+            <button type="button" data-mode="graphics" aria-pressed="true">Grafika</button>
+            <button type="button" data-mode="schema" aria-pressed="false">Schéma</button>
+          </div>
+          <div class="layers" role="group" aria-label="Vrstvy">
+            <label class="check"><input type="checkbox" data-layer="grid" checked /> Mřížka</label>
+            <label class="check"><input type="checkbox" data-layer="events" checked /> Události</label>
+            <label class="check"><input type="checkbox" data-layer="npcs" checked /> Postavy</label>
+            <label class="check"><input type="checkbox" data-layer="labels" checked /> Popisky</label>
+          </div>
+          <div class="segmented zoom" id="zoom" role="group" aria-label="Zvětšení mapy">
+            <span aria-hidden="true">Zvětšení</span>
+            <button type="button" data-zoom="fit">Celá</button>
+            <button type="button" data-zoom="0.5">½×</button>
+            <button type="button" data-zoom="1">1×</button>
+            <button type="button" data-zoom="2">2×</button>
+            <button type="button" data-zoom="3">3×</button>
+            <button type="button" data-zoom="4">4×</button>
+          </div>
+          <button type="button" class="secondary" id="download">Stáhnout PNG</button>
+        </div>
+        <ul class="legend" id="legend" aria-label="Legenda"></ul>
+        <p class="empty" id="map-status" role="status"></p>
+        <div class="map-viewport" id="viewport" tabindex="0" aria-label="Náhled mapy">
+          <div class="map-stage" id="stage">
+            <canvas id="map-canvas"></canvas>
+            <svg id="overlay" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="map-title"></svg>
+          </div>
+          <div class="tooltip" id="tooltip" hidden></div>
+        </div>
+      </section>
+
+      <aside class="panel cell-panel" aria-labelledby="cell-title">
+        <div class="panel-head">
+          <h2 id="cell-title">Políčko</h2>
+          <p class="meta" id="cell-meta">Klikněte do mapy.</p>
+        </div>
+        <div class="cell-body" id="cell-body"></div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="practice-setup" aria-labelledby="practice-title">
+    <h2 id="practice-title">Cvičný souboj</h2>
+    <form id="practice-form">
+      <label>Skupina nepřátel <select id="practice-group" required></select></label>
+      <label id="practice-phase-row" hidden>Fáze kampaně <select id="practice-phase"></select></label>
+      <p id="practice-party"></p>
+      <button class="secondary" id="practice-formation" type="button" disabled>Výchozí rozestavení družiny</button>
+      <p id="practice-status" role="status"></p>
+      <div class="detail-actions">
+        <button class="secondary" id="practice-start" type="submit" disabled>Zahájit souboj</button>
+        <button class="secondary" id="practice-close" type="button">Zavřít</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="combat-screen" aria-labelledby="combat-title">
+    <header><h2 id="combat-title">Boj</h2></header>
+    <div id="combat-body"></div>
+  </dialog>
+  <dialog id="party-screen" aria-labelledby="party-screen-title">
+    <header class="party-heading">
+      <h2 id="party-screen-title">Družina a batoh</h2>
+      <form method="dialog"><button class="quiet" id="party-close" type="submit">Zavřít</button></form>
+    </header>
+    <p id="party-feedback" role="status"></p>
+    <div id="party-screen-content"></div>
+  </dialog>
+  <div id="context-menu" class="context-menu" role="menu" popover="manual" hidden></div>
+  <script type="module" src="../src/maps.ts"></script>
+</body>
+</html>

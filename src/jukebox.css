@@ -1,0 +1,27 @@
+.jukebox-controls {
+  display: grid; gap: 10px; padding: 14px 16px; margin-bottom: 16px;
+  background: #1d201c; border: 1px solid #353930; border-radius: 6px;
+}
+.jukebox-now { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.jukebox-now strong { color: #f3d678; font-size: 16px; }
+.jukebox-meta { color: #a7ab9c; font-size: 13px; }
+.jukebox-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 13px; }
+.jukebox-bar select, .jukebox-bar button {
+  background: #272b25; color: #f0ead8; border: 1px solid #4c5145; border-radius: 4px; padding: 6px 10px; cursor: pointer;
+}
+.jukebox-bar button:hover:enabled { border-color: #d4a64a; color: #f8da7c; }
+.jukebox-bar button:disabled { opacity: 0.45; cursor: default; }
+.jukebox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.jukebox-track {
+  display: grid; gap: 4px; text-align: left; padding: 10px 12px; cursor: pointer;
+  background: #1b1e1a; border: 1px solid #2f332b; border-radius: 5px; color: #eae5d7;
+}
+.jukebox-track:hover { border-color: #8f7438; background: #232721; }
+.jukebox-track[data-active="true"] { border-color: #e4ba58; background: #2c281b; }
+.jukebox-track-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.jukebox-track-num { font-weight: 700; color: #f3d678; }
+.jukebox-track-dur { font-size: 12px; color: #9ea393; font-variant-numeric: tabular-nums; }
+.jukebox-track-tags { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; color: #b9beae; }
+.jukebox-badge { padding: 1px 5px; border-radius: 3px; background: #2a2f27; border: 1px solid #3f443a; }
+.jukebox-badge.wave { color: #9fd8ff; border-color: #36596e; }
+.jukebox-badge.loop { color: #d8c27b; border-color: #5e512c; }

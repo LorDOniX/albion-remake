@@ -1,0 +1,95 @@
+.maps-page { max-width: none; }
+#combat-screen, #party-screen {
+  font-family: var(--albion-font);
+  --mono: "Albion DOS Mono", ui-monospace, monospace;
+}
+#party-screen { padding: 0; }
+#party-screen::backdrop { background: rgb(12 16 14 / .78); }
+.maps-workspace {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) minmax(240px, 320px);
+  gap: 12px;
+  align-items: start;
+}
+.maps-workspace .panel-head { min-height: 0; }
+.kind-filter { margin-top: 8px; }
+.maps-workspace .rows { min-height: 12rem; }
+
+.viewer { display: flex; flex-direction: column; min-width: 0; }
+.viewer-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.viewer-head h2 { margin-bottom: 5px; }
+a.button {
+  display: inline-block; padding: 8px 12px; border: 1px solid #9d7948; border-radius: 6px;
+  background: var(--gold); color: #241b12; font-weight: 650; text-decoration: none; font-size: .85rem;
+}
+a.button:hover { filter: brightness(1.13); }
+.map-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 10px 14px; border-bottom: 1px solid var(--line);
+}
+.map-toolbar > .secondary { font-size: .8rem; padding: 6px 10px; }
+.play-options { display: flex; flex-direction: column; gap: 2px; }
+#practice-setup {
+  width: min(530px, calc(100% - 24px)); padding: 20px; color: inherit;
+  background: var(--panel); border: 1px solid #9d7948; border-radius: 8px;
+}
+#practice-setup::backdrop { background: #101110c9; }
+#practice-form { display: grid; gap: 12px; }
+#practice-form label { display: grid; gap: 4px; }
+#practice-form select { width: 100%; font: inherit; padding: 6px; }
+#practice-form p { margin: 0; }
+#practice-status:empty { display: none; }
+#practice-setup .dos-formation-popup {
+  width: min(430px, calc(100vw - 24px)); font-size: 15px;
+}
+.layers { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.legend {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 8px 14px;
+  list-style: none; color: var(--muted); font-size: .75rem; border-bottom: 1px solid var(--line);
+}
+.legend:empty { display: none; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 12px; flex: none; }
+.swatch.event { border: 2px solid var(--color); background: color-mix(in srgb, var(--color) 25%, transparent); border-radius: 2px; }
+.swatch.entrance, .swatch.wall { background: var(--color); border-radius: 2px; }
+.swatch.npc { border: 2px solid var(--color); border-radius: 50%; }
+.swatch.object { background: var(--color); border-radius: 50%; transform: scale(.6); }
+
+.map-viewport {
+  position: relative; overflow: auto; min-height: 320px;
+  background: #121313; border-radius: 0 0 9px 9px;
+}
+.map-stage { position: relative; cursor: crosshair; margin: 0 auto; }
+.map-stage canvas { position: absolute; image-rendering: pixelated; }
+.map-stage canvas.smooth { image-rendering: auto; }
+.map-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.map-stage svg text.axis { font-size: var(--axis-size, .7px); }
+.map-stage.tiny g[data-layer="labels"], .map-stage.tiny .gridlines { display: none; }
+.tooltip {
+  position: fixed; z-index: 10; max-width: 300px; padding: 6px 8px; pointer-events: none;
+  border: 1px solid #6b5438; border-radius: 5px; background: #1d1e1ef0; color: #f2ede1;
+  font: .74rem/1.4 var(--mono); white-space: pre-wrap; box-shadow: 0 4px 14px #0008;
+}
+
+.cell-panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.cell-body { padding: 12px 14px; font-size: .82rem; }
+.cell-body > * + * { margin-top: 12px; }
+.cell-body h3 { margin: 0 0 6px; font-size: .85rem; color: var(--gold); }
+.cell-body section section h3 { color: #f2ede1; font-size: .8rem; }
+.cell-body p { margin: 0 0 6px; color: var(--muted); }
+.cell-body ul { margin: 0; padding-left: 1.1rem; }
+.cell-body a { color: var(--gold); }
+.cell-body a.button { color: #241b12; }
+.chain { margin: 0; padding-left: 1.6rem; }
+.chain li { padding: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chain li::marker { color: var(--muted); font: .72rem var(--mono); }
+.cell-practice { display: block; padding: 5px 8px; margin: 4px 0 8px; }
+
+@media (max-width: 1100px) {
+  .maps-workspace { grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); }
+  .cell-panel { grid-column: 1 / -1; position: static; max-height: none; }
+}
+@media (max-width: 700px) {
+  .maps-workspace { grid-template-columns: minmax(0, 1fr); }
+  .maps-workspace .rows { max-height: 14rem; }
+}

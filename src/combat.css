@@ -1,0 +1,159 @@
+/* COMBAT.C: the whole 360 × 240 game screen, the combat view above the usual status area. */
+#combat-screen {
+  width: min(100vw, 150vh); max-width: none; max-height: none; margin: auto; padding: 0; overflow: visible;
+  color: var(--ink, #f3e9cc); background: #000; border: 0; border-radius: 0; outline: none;
+  container-type: inline-size;
+}
+#combat-screen::backdrop { background: #050505; }
+#combat-screen[data-practice] { max-height: 100dvh; overflow: auto; }
+#combat-body { padding: 0; }
+.combat-scene {
+  container-type: inline-size; aspect-ratio: 3 / 2; display: flex; flex-direction: column; background: #191714; color: #f3e9cc;
+}
+.combat-stage { position: relative; flex: 0 0 80%; overflow: hidden; }
+.combat-view { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.combat-field, .combat-hud { --dos-px: calc(100cqw / 360); }
+.combat-field {
+  /* TACTICAL.C: window (74, 24), 208 × 155; first square (82, 32). */
+  position: absolute; inset: calc(24 * var(--dos-px)) auto auto calc(74 * var(--dos-px));
+  box-sizing: border-box;
+  width: calc(208 * var(--dos-px)); height: calc(155 * var(--dos-px));
+  border: calc(2 * var(--dos-px)) ridge #e4bb55;
+  box-shadow: inset 0 0 0 calc(var(--dos-px)) #6b5024, calc(3 * var(--dos-px)) calc(3 * var(--dos-px)) #100e0c91;
+  /* The stone at the window's own place on the 360 × 240 SLAB (its padding box starts at 76, 26), so no part of the
+     status area at the bottom of SLAB shows up as a seam. */
+  background: linear-gradient(#08090e33, #08090e33),
+    var(--combat-slab, none) calc(-76 * var(--dos-px)) calc(-26 * var(--dos-px)) / calc(360 * var(--dos-px)) calc(240 * var(--dos-px)) no-repeat,
+    #262626;
+}
+.combat-grid {
+  position: absolute; top: calc(6 * var(--dos-px)); left: calc(6 * var(--dos-px));
+  display: grid;
+  grid-template-columns: repeat(6, calc(32 * var(--dos-px)));
+  grid-auto-rows: calc(24 * var(--dos-px));
+}
+.combat-cell {
+  position: relative; box-sizing: border-box; min-width: 0; padding: 0; border-radius: 0;
+  border: calc(var(--dos-px)) solid;
+  border-color: #818181bd #161518 #161518 #818181bd;
+  background: #15151520; color: inherit; text-align: center;
+}
+.combat-cell canvas {
+  position: absolute; left: calc(-1 * var(--dos-px)); bottom: calc(-1 * var(--dos-px));
+  width: calc(32 * var(--dos-px)); height: calc(48 * var(--dos-px));
+  image-rendering: pixelated; pointer-events: none; z-index: 1;
+}
+.combat-action-icon {
+  position: absolute; top: calc(-1 * var(--dos-px)); left: calc(-1 * var(--dos-px));
+  width: calc(16 * var(--dos-px)); height: calc(16 * var(--dos-px));
+  image-rendering: pixelated; pointer-events: none; z-index: 2;
+}
+.combat-damage {
+  position: absolute; inset: 0 auto auto 0; z-index: 3; pointer-events: none;
+  display: grid; place-items: center;
+  width: calc(32 * var(--dos-px)); height: calc(32 * var(--dos-px));
+  background: center / 100% 100% no-repeat; image-rendering: pixelated;
+  font: calc(9 * var(--dos-px))/1 var(--albion-font); color: white; text-shadow: .08em .08em #000;
+  animation: combat-damage-label 2200ms step-end forwards;
+}
+@keyframes combat-damage-label { to { visibility: hidden; } }
+/* TACTICAL.C Touch_Tactical_square_object: only the square under the mouse lights up (Draw_light_box), and only if a
+   participant stands there, or while selecting, if it can be picked. The icons never take the mouse. */
+.combat-grid[data-mode="select"] .combat-cell[data-occupied]:hover,
+.combat-grid:not([data-mode="select"]) .combat-cell[data-target]:hover,
+.combat-cell:focus-visible {
+  outline: none; border-color: #d8d8d8e0 #161518 #161518 #d8d8d8e0; background: #ffffff30;
+}
+.combat-cell[data-target] { box-shadow: inset 0 0 0 calc(var(--dos-px)) #f8d467; }
+.combat-grid:is([data-mode="move"], [data-mode="melee"], [data-mode="ranged"]) .combat-cell[data-target],
+.combat-cell[data-attack-preview] {
+  box-shadow: inset 0 0 0 var(--dos-px) #ccd348;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .combat-grid:is([data-mode="move"], [data-mode="melee"], [data-mode="ranged"]) .combat-cell[data-target],
+  .combat-cell[data-attack-preview] {
+    animation: combat-target-border 800ms ease-in-out infinite alternate;
+  }
+  .combat-grid:is([data-mode="melee"], [data-mode="ranged"]) .combat-cell[data-target] canvas,
+  .combat-cell[data-attack-preview] canvas {
+    animation: combat-attack-target 800ms ease-in-out infinite alternate;
+  }
+}
+@keyframes combat-target-border {
+  from { box-shadow: inset 0 0 0 var(--dos-px) #ccd34860; }
+  to { box-shadow: inset 0 0 0 var(--dos-px) #e5ed54; }
+}
+@keyframes combat-attack-target {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.35); }
+}
+.combat-cell[data-trap] { background-color: #8e1c385e; }
+.combat-cell[aria-disabled="true"] { cursor: default; }
+.combat-icon-fallback { font: calc(6 * var(--dos-px))/1 var(--albion-font); overflow-wrap: anywhere; }
+.combat-start-round {
+  position: absolute; left: calc(62 * var(--dos-px)); top: calc(129 * var(--dos-px));
+  width: calc(80 * var(--dos-px)); height: calc(13 * var(--dos-px)); padding: 0;
+  border: calc(var(--dos-px)) outset #817d74; border-radius: 0;
+  background: #151515a3; color: #f8d467;
+  font: calc(10 * var(--dos-px))/1 var(--albion-font); text-shadow: .08em .08em #000;
+}
+.combat-quick-bar {
+  position: absolute; right: calc(4 * var(--dos-px)); top: calc(4 * var(--dos-px));
+  display: flex; gap: calc(2 * var(--dos-px));
+}
+.combat-quick-btn {
+  height: calc(13 * var(--dos-px)); padding: 0 calc(4 * var(--dos-px));
+  border: calc(var(--dos-px)) outset #817d74; border-radius: 0;
+  background: #151515b8; color: #e2dccb;
+  font: calc(8 * var(--dos-px))/1 var(--albion-font); text-shadow: .08em .08em #000;
+  cursor: pointer;
+}
+.combat-quick-btn:hover { color: #f8d467; background: #26231ce0; }
+/* STATAREA.C: the bottom 48 lines of SLAB, laid out like the status area under the map (.hud in style.css). */
+.combat-hud {
+  position: relative; flex: 1 1 auto; min-height: 0;
+  background: var(--combat-slab, none) left bottom / 100% auto no-repeat, #292822;
+}
+.combat-hud .combat-members {
+  position: absolute; left: calc(4 * var(--dos-px)); top: calc(2 * var(--dos-px));
+  width: calc(174 * var(--dos-px)); height: calc(44 * var(--dos-px));
+}
+/* STATAREA.C: the healed amount is printed 3 pixels higher and 1 further left than the damage. */
+.combat-damage[data-healing] { padding: 0 calc(2 * var(--dos-px)) calc(6 * var(--dos-px)) 0; box-sizing: border-box; }
+.combat-hud .combat-damage { top: var(--dos-px); left: calc(-1 * var(--dos-px)); }
+#combat-body .combat-hud .inv-member:hover { background: transparent; }
+/* STATAREA.C: the help line at (181, 195), 176 × 10. */
+.combat-hud-status {
+  position: absolute; left: calc(183 * var(--dos-px)); top: calc(3 * var(--dos-px)); width: calc(174 * var(--dos-px));
+  height: calc(10 * var(--dos-px)); margin: 0; overflow: hidden; white-space: nowrap; text-align: center;
+  font: calc(9 * var(--dos-px))/calc(10 * var(--dos-px)) var(--albion-font); color: #f3f0ea; text-shadow: .08em .08em #000;
+}
+.combat-log {
+  margin-top: 8px; min-height: 2em; max-height: 8em; overflow: auto;
+  color: var(--muted); font: 12px var(--mono);
+}
+.combat-log p { margin: 3px 0; }
+#combat-body > p, .combat-log { background: #1d1b17c7; padding: 6px 8px; color: var(--ink, #f3e9cc); }
+#combat-screen > header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+#combat-body button.quiet, #combat-body button.primary {
+  font: 600 14px var(--albion-font); color: var(--ink, #f3e9cc); background: #2a2722e6;
+  border: 2px outset #8d8571; border-radius: 3px; padding: 7px 14px;
+}
+#combat-body button.primary { color: var(--gold); }
+#combat-body button:is(.quiet, .primary):hover:enabled { background: #3a352ce6; color: var(--gold); }
+.combat-preview-controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
+#combat-screen[data-practice] #combat-body > :not(.combat-scene) { margin: 8px 12px; }
+.combat-preview-controls select { max-width: 100%; font: inherit; }
+/* TACTICAL.C Do_PUM: the square menu at the scale of the 360 × 240 screen; in the DOS version it is about 117 × 100
+   pixels with Tom's five commands, each entry about 12 pixels high. */
+#combat-screen:not([data-main-menu]) .context-menu[data-dos] {
+  --slab: var(--combat-slab, none);
+  --pum-px: calc(min(100vw, 150vh) / 360);
+  max-width: calc(100vw - 16px);
+  padding: calc(2 * var(--pum-px)) calc(4 * var(--pum-px)) calc(4 * var(--pum-px));
+  font-size: calc(8 * var(--pum-px));
+}
+#combat-screen:not([data-main-menu]) .context-menu[data-dos] .context-title { margin-bottom: calc(2 * var(--pum-px)); padding: 0 calc(4 * var(--pum-px)) calc(2 * var(--pum-px)); }
+#combat-screen:not([data-main-menu]) .context-menu[data-dos] button { margin-top: calc(var(--pum-px)); padding: calc(var(--pum-px)) calc(5 * var(--pum-px)); }
+#combat-screen:not([data-main-menu]) .context-menu[data-dos] hr { margin-top: calc(2 * var(--pum-px)); }
+#combat-screen:not([data-main-menu]) .context-menu[data-dos] button { white-space: normal; text-align: center; }

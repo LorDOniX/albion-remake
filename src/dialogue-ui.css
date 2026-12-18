@@ -1,0 +1,101 @@
+/* DIALOGUE.C over the map view; sizes in 360 × 240 screen pixels through --dos-px, measured on the released game. */
+.dos-dialogue {
+  position: absolute; left: 0; top: 0; width: 100%; z-index: 20; color: #f3f0ea;
+  font: calc(9 * var(--dos-px))/calc(9 * var(--dos-px)) var(--albion-font); text-shadow: .08em .08em #000;
+  cursor: var(--dos-cursor, default);
+  /* The stone of the windows is darker than the slab picture itself. */
+  --dialogue-stone: linear-gradient(#0000004d, #0000004d), var(--slab, none) #2a2825;
+  --dialogue-dark-stone: linear-gradient(#00000080, #00000080), var(--slab, none) #2a2825;
+}
+/* Waiting for a click: the mouse pointer becomes the mouse symbol. */
+.dos-dialogue[data-waiting], .dos-dialogue[data-waiting] * { cursor: var(--dos-cursor-click, var(--dos-cursor, default)); }
+.dos-dialogue > *, .dos-dialogue-words > * { position: absolute; box-sizing: border-box; }
+/* Portrait boxes: Draw_window_inside with a high border; name boxes: a stone strip with the name. */
+.dos-dialogue-portrait {
+  background: var(--dialogue-dark-stone); background-size: auto, calc(360 * var(--dos-px)) auto;
+  box-shadow: inset 1px 1px #aaa396aa, inset -1px -1px #151410c2, calc(4 * var(--dos-px)) calc(4 * var(--dos-px)) 0 #0006;
+}
+.dos-dialogue-portrait canvas {
+  display: block; width: calc(34 * var(--dos-px)); height: calc(37 * var(--dos-px)); margin: var(--dos-px); image-rendering: pixelated;
+}
+.dos-dialogue-name {
+  padding: 0 calc(2 * var(--dos-px)); line-height: calc(12 * var(--dos-px)); white-space: nowrap; overflow: hidden;
+  color: #f0cf6a; background: var(--dialogue-dark-stone); background-size: auto, calc(360 * var(--dos-px)) auto;
+  box-shadow: inset 1px 1px #aaa396aa, inset -1px -1px #151410c2, calc(4 * var(--dos-px)) calc(4 * var(--dos-px)) 0 #0006;
+}
+.dos-dialogue-name[data-right] { text-align: right; }
+/* The windows' gold frame: two lines with a small knob in the top left and bottom right corner. */
+.dos-dialogue-window {
+  background: rgba(0, 0, 0, 0.4);
+}
+.dos-dialogue-window, .dos-dialogue-choices, .dos-dialogue-interjection, .dos-dialogue-words {
+  border: calc(3 * var(--dos-px)) double #e8c55a;
+}
+.dos-dialogue-window::before, .dos-dialogue-window::after, .dos-dialogue-choices::before, .dos-dialogue-choices::after,
+.dos-dialogue-interjection::before, .dos-dialogue-interjection::after, .dos-dialogue-words::before, .dos-dialogue-words::after {
+  content: ''; position: absolute; width: calc(2 * var(--dos-px)); height: calc(2 * var(--dos-px));
+  background: #fff3b0; box-shadow: 0 0 0 calc(.5 * var(--dos-px)) #8a6a1c; pointer-events: none;
+}
+.dos-dialogue-window::before, .dos-dialogue-choices::before, .dos-dialogue-interjection::before, .dos-dialogue-words::before {
+  left: calc(-3 * var(--dos-px)); top: calc(-3 * var(--dos-px));
+}
+.dos-dialogue-window::after, .dos-dialogue-choices::after, .dos-dialogue-interjection::after, .dos-dialogue-words::after {
+  right: calc(-3.5 * var(--dos-px)); bottom: calc(-3.5 * var(--dos-px));
+}
+/* The dialogue window: see-through, the partner's words in gold, justified like the original's text. */
+.dos-dialogue-window { padding: calc(3 * var(--dos-px)); }
+.dos-dialogue-window[hidden], .dos-dialogue-text[hidden] { display: none; }
+.dos-dialogue-text {
+  margin: 0; max-height: 100%; overflow: hidden; white-space: pre-line; color: #f0cf6a;
+  text-align: justify; text-align-last: left;
+}
+.dos-dialogue-text[data-align="center"] { text-align: center; text-align-last: center; }
+.dos-dialogue-text [data-ink="1"], .dos-dialogue-text [data-ink="001"] { color: #f3f0ea; }
+/* A party member cutting in: a darkened window over the top with the speaker's portrait and words, both centred
+ *  in its height. */
+.dos-dialogue-interjection {
+  display: flex; align-items: center; gap: calc(5 * var(--dos-px)); padding: 0 calc(3 * var(--dos-px)) 0 calc(6 * var(--dos-px));
+  background: #0000007a;
+}
+.dos-dialogue-interjection > * { position: static; }
+.dos-dialogue-interjection-portrait {
+  flex: none; width: calc(34 * var(--dos-px)); height: calc(37 * var(--dos-px)); image-rendering: pixelated;
+}
+.dos-dialogue-interjection .dos-dialogue-text { flex: 1; }
+/* The multiple-choice window: stone, gold frame, one entry per line, all in silver. DIALOGUE.C stands it on Panel_Y,
+ * so its top moved with the number of entries; the port keeps the top at y 88 (where Joe's six entries with their empty
+ * line start in the DOS game, about y 93) and lets it grow down to 3 pixels above the panel, a longer list scrolls. */
+.dos-dialogue-choices {
+  top: calc(88 * var(--dos-px)); display: flex; max-height: calc((192 - 3 - 88) * var(--dos-px));
+  padding: calc(4 * var(--dos-px)) calc(5 * var(--dos-px));
+  background: var(--dialogue-stone); background-size: auto, calc(360 * var(--dos-px)) auto;
+}
+.dos-dialogue-choice-list { flex: 1; display: grid; gap: calc(2 * var(--dos-px)); overflow: hidden auto; scrollbar-width: thin; }
+/* DIALOGUE.C EMPTY_MC_ENTRY_TYPE: an empty entry 8 lines high (plus its 1-line gap) between the answers and the
+ * standard entries. */
+.dos-dialogue-choice[data-gap] { margin-top: calc(9 * var(--dos-px)); }
+.dos-dialogue-choice, .dos-dialogue-word {
+  display: block; width: 100%; padding: 0 calc(1 * var(--dos-px)); text-align: justify; text-align-last: left; font: inherit;
+  color: #f3f0ea; text-shadow: inherit; background: none; border: 0; border-radius: 0; cursor: var(--dos-cursor, pointer);
+}
+/* Highlight_MC_entry_object: the entry under the mouse is lightened. */
+.dos-dialogue-choice:hover, .dos-dialogue-choice:focus-visible,
+.dos-dialogue-word:hover, .dos-dialogue-word:focus-visible { background: #ffffff26; outline: none; }
+/* GAMETEXT.C word window: the known words in gold one under another in a sunken list, the input button below. */
+.dos-dialogue-words {
+  display: grid; justify-items: center; gap: calc(5 * var(--dos-px)); padding: calc(5 * var(--dos-px)) calc(5 * var(--dos-px)) calc(4 * var(--dos-px));
+  background: var(--dialogue-stone); background-size: auto, calc(360 * var(--dos-px)) auto;
+}
+.dos-dialogue-word-list {
+  position: static; justify-self: stretch; display: grid; align-content: start; max-height: calc(90 * var(--dos-px));
+  overflow: auto; scrollbar-width: thin; padding: calc(1 * var(--dos-px));
+  box-shadow: inset 1px 1px #151410c2, inset -1px -1px #aaa39666;
+}
+.dos-dialogue-word { color: #f0cf6a; line-height: calc(11 * var(--dos-px)); text-align: left; }
+.dos-dialogue-word-input {
+  position: static; padding: calc(2 * var(--dos-px)) calc(9 * var(--dos-px)); font: inherit; line-height: calc(10 * var(--dos-px));
+  color: #f3f0ea; text-shadow: inherit; border: 0; border-radius: 0; cursor: var(--dos-cursor, pointer);
+  background: var(--dialogue-stone); background-size: auto, calc(360 * var(--dos-px)) auto;
+  box-shadow: inset 1px 1px #aaa396aa, inset -1px -1px #151410c2;
+}
+.dos-dialogue-word-input:hover, .dos-dialogue-word-input:focus-visible { background: #8d8e9370; outline: none; }

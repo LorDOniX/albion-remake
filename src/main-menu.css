@@ -1,0 +1,135 @@
+/* MAINMENU.C windows in units of the 360 × 240 screen, centred over the 192 map lines (Panel_Y). */
+.dos-popup.dos-window {
+  --dos-px: calc(100cqw / 360);
+  max-width: none; max-height: none; box-sizing: border-box; overflow: visible;
+  top: calc(-48 * var(--dos-px)); margin: auto;
+  border: max(2px, calc(1.6 * var(--dos-px))) double #e0b850;
+  font: calc(9 * var(--dos-px))/1.2 var(--albion-font); cursor: var(--dos-cursor, default);
+}
+.dos-window::backdrop { background: transparent; }
+.dos-window::before, .dos-window::after {
+  content: ''; position: absolute; width: .33em; height: .33em; pointer-events: none;
+  background: #f6d46a; border: 1px solid #6b5420; box-shadow: inset -1px -1px #a57d26;
+}
+.dos-window::before { left: -.35em; top: -.35em; }
+.dos-window::after { right: -.35em; bottom: -.35em; }
+.dos-window button { font: inherit; color: inherit; cursor: inherit; }
+.dos-window-button {
+  height: calc(11 * var(--dos-px)); min-width: calc(50 * var(--dos-px)); padding: 0 calc(4 * var(--dos-px));
+  border: 0; border-radius: 0; background: #14131575; box-shadow: var(--dos-edge); text-shadow: inherit;
+}
+.dos-window-button:hover, .dos-window-button:focus-visible { background: #8d8e9370; color: white; outline: none; }
+
+/* Options: 170 × 174, the bars 140 × 12 at x 15, every 27 lines from y 22, their texts 10 lines above. */
+.dos-popup.dos-options { width: calc(170 * var(--dos-px)); height: calc(174 * var(--dos-px)); padding: calc(10 * var(--dos-px)) calc(15 * var(--dos-px)) 0; }
+.dos-options-label { margin: 0; height: calc(10 * var(--dos-px)); text-align: center; white-space: nowrap; }
+.dos-number-bar {
+  display: grid; grid-template-columns: calc(12 * var(--dos-px)) 1fr calc(12 * var(--dos-px));
+  height: calc(12 * var(--dos-px)); margin-bottom: calc(5 * var(--dos-px)); outline: none;
+}
+.dos-number-bar:focus-visible { box-shadow: 0 0 0 1px #e0b850; }
+.dos-number-step {
+  padding: 0; border: 0; border-radius: 0; background: #14131575; box-shadow: var(--dos-edge);
+  font-size: calc(8 * var(--dos-px)) !important; text-shadow: inherit;
+}
+.dos-number-step:hover { background: #8d8e9370; }
+.dos-number-step:active { box-shadow: inset 1px 1px #151410c2, inset -1px -1px #aaa396aa; }
+.dos-number-track {
+  position: relative; margin: 0 var(--dos-px); background: #17171558;
+  box-shadow: inset 1px 1px #151410c2, inset -1px -1px #aaa39666; touch-action: none;
+}
+.dos-number-value {
+  --box: calc(30 * var(--dos-px));
+  position: absolute; top: var(--dos-px); bottom: var(--dos-px); width: var(--box);
+  left: calc(var(--dos-px) + (100% - var(--box) - 2 * var(--dos-px)) * var(--at, 0));
+  display: grid; place-items: center; background: #8f97b5; color: #f3f0ea;
+  box-shadow: inset 1px 1px #c9cfe4, inset -1px -1px #4d536b; pointer-events: none;
+}
+.dos-options-buttons {
+  position: absolute; left: 0; right: 0; top: calc(152 * var(--dos-px) - max(2px, calc(1.6 * var(--dos-px))));
+  display: flex; justify-content: center;
+}
+.dos-options-port { position: absolute; right: calc(6 * var(--dos-px)); min-width: 0; }
+/* The port's difficulty row under the five bars: the window and its buttons move 27 lines down. */
+.dos-popup.dos-options[data-difficulty] { height: calc(201 * var(--dos-px)); top: 0; }
+.dos-options[data-difficulty] .dos-options-buttons { top: calc(179 * var(--dos-px) - max(2px, calc(1.6 * var(--dos-px)))); }
+.dos-choice-value {
+  display: grid; place-items: center; margin: 0 var(--dos-px); background: #8f97b5; color: #f3f0ea;
+  box-shadow: inset 1px 1px #c9cfe4, inset -1px -1px #4d536b; white-space: nowrap;
+}
+
+/* The saved game list: 320 + 27 wide (and the scroll bar), entries 12 + 1 high from x 13 / y 12. */
+.dos-popup.dos-saves { width: fit-content; padding: calc(11 * var(--dos-px)) calc(11 * var(--dos-px)) calc(12 * var(--dos-px)) calc(12 * var(--dos-px)); }
+.dos-saves-list { max-height: calc(10 * 13 * var(--dos-px)); overflow: hidden auto; }
+.dos-saves-list::-webkit-scrollbar { width: calc(11 * var(--dos-px)); }
+.dos-saves-list::-webkit-scrollbar-track {
+  background: #14121052; box-shadow: inset 1px 1px #0d0c0ac2, inset -1px -1px #aaa39699;
+  border-left: calc(2 * var(--dos-px)) solid transparent; background-clip: padding-box;
+}
+.dos-saves-list::-webkit-scrollbar-thumb {
+  background: #a3a8bd padding-box; border-left: calc(3 * var(--dos-px)) solid transparent; border-right: var(--dos-px) solid transparent;
+  box-shadow: inset 1px 1px #d6d9e6, inset -1px -1px #5c6074;
+}
+.dos-save {
+  display: grid; grid-template-columns: calc(20 * var(--dos-px)) 1fr; align-items: center;
+  width: calc(320 * var(--dos-px)); height: calc(12 * var(--dos-px)); margin: var(--dos-px) 0 0; padding: 0 0 0 calc(2 * var(--dos-px));
+  border: 0; border-radius: 0; background: transparent; text-align: left; text-shadow: inherit;
+}
+.dos-save:first-child { margin-top: 0; }
+.dos-save:hover:enabled, .dos-save:focus-visible { background: #f3f0ea26; outline: none; }
+.dos-save-number { white-space: pre; }
+.dos-save-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dos-save[data-quick] .dos-save-number { color: #f4d67c; }
+.dos-save[data-quick] .dos-save-name { color: #fff4bd; }
+.dos-save[data-quick]:not(:last-child) {
+  margin-bottom: calc(4 * var(--dos-px));
+  box-shadow: 0 calc(2 * var(--dos-px)) 0 calc(-0.5 * var(--dos-px)) #b9b3a655;
+}
+.dos-save[data-empty], .dos-save[data-blocked] { color: #8f8c86; }
+/* The restore window: a second line with the part of the game, six entries 22 + 1 high in view. */
+.dos-saves-list[data-places] { max-height: calc(6 * 23 * var(--dos-px)); }
+.dos-saves-list[data-places] .dos-save { height: calc(22 * var(--dos-px)); grid-template-rows: 1fr 1fr; }
+.dos-saves-list[data-places] .dos-save-number { grid-row: 1 / 3; align-self: start; padding-top: calc(1 * var(--dos-px)); }
+.dos-save-place { grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #b9b3a6; }
+/* The port's addition to the restore window: importing a save of the DOS game, a raised button under the question. */
+.dos-saves-extra {
+  display: block; margin: calc(4 * var(--dos-px)) auto 0; padding: calc(1 * var(--dos-px)) calc(8 * var(--dos-px));
+  font: inherit; color: #f3f0ea; text-shadow: inherit; border: 0; border-radius: 0; cursor: var(--dos-cursor, pointer);
+  background: #16151256; box-shadow: inset 1px 1px #8d898584, inset -1px -1px #191813b3;
+}
+.dos-saves-extra:hover, .dos-saves-extra:focus-visible { color: #fff4bd; background: #64513584; outline: none; }
+.dos-saves-question {
+  margin: calc(3 * var(--dos-px)) 0 0 calc(-1 * var(--dos-px)); width: calc(322 * var(--dos-px)); height: calc(12 * var(--dos-px));
+  box-sizing: border-box; padding-top: var(--dos-px); text-align: center; background: #14121052;
+  box-shadow: inset 1px 1px #0d0c0ac2, inset -1px -1px #aaa39699;
+}
+
+/* MAINMENU.C Main_menu_DisInit: the slab over the whole screen, one of pictures 20–27 centred over the map lines and
+   the version in white at (5, 167) and (5, 177). */
+.main-menu-screen {
+  --dos-px: calc(100cqw / 360);
+  position: absolute; inset: 0; z-index: 8; overflow: hidden;
+  background: var(--slab, none) left top / 100% 100% no-repeat, #1b1a17;
+  font: calc(9 * var(--dos-px))/1 var(--albion-font); color: #fff; text-shadow: .08em .08em #000;
+}
+.main-menu-picture {
+  position: absolute; left: 50%; top: calc(96 * var(--dos-px)); transform: translate(-50%, -50%);
+  width: calc(var(--w) * var(--dos-px)); height: calc(var(--h) * var(--dos-px)); image-rendering: pixelated;
+}
+.main-menu-version { position: absolute; left: calc(5 * var(--dos-px)); top: calc(167 * var(--dos-px)); margin: 0; line-height: calc(10 * var(--dos-px)); }
+
+/* INPUT.C: the text box at (15, 14), width − 31 × 28, and the input box (length · 8 + 2) × 12 at (13, height − 26). */
+.dos-popup.dos-input {
+  width: calc(max(var(--length) * 8 + 29, 129) * var(--dos-px)); height: calc(72 * var(--dos-px));
+  padding: calc(12 * var(--dos-px)) calc(13 * var(--dos-px)) 0;
+}
+.dos-input-text {
+  box-sizing: border-box; height: calc(32 * var(--dos-px)); margin: 0; padding: calc(2 * var(--dos-px)) calc(2 * var(--dos-px));
+  overflow: hidden; background: #14121052; box-shadow: inset 1px 1px #0d0c0ac2, inset -1px -1px #aaa39699;
+}
+.dos-input-line {
+  display: block; box-sizing: border-box; width: calc((var(--length) * 8 + 2) * var(--dos-px)); height: calc(12 * var(--dos-px));
+  margin-top: calc(6 * var(--dos-px)); padding: 0 var(--dos-px); border: 0; border-radius: 0; outline: none;
+  background: #14121052; box-shadow: inset 1px 1px #0d0c0ac2, inset -1px -1px #aaa39699;
+  font: inherit; color: #f3f0ea; text-shadow: inherit; caret-color: #f8d467;
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Prohlížeč původních archivů Albionu." />
+  <meta name="theme-color" content="#171819" />
+  <title>Archivy XLD · Albion</title>
+</head>
+<body>
+  <main>
+    <header class="header">
+      <div>
+        <nav class="links"><a class="back" href="../">← Zpět do hry</a> <a class="back" href="maps.html">Mapy</a> <a class="back" href="story.html">Příběh</a> <a class="back" href="monsters.html">Monstra</a> <a class="back" href="items.html">Předměty</a> <a class="back" href="spells.html">Kouzla</a></nav>
+        <h1>Archivy XLD</h1>
+        <p class="source" id="source" role="status">Hledám data Albionu…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="choose-directory">Vybrat složku hry</button>
+        <button type="button" class="secondary" id="choose-files">Otevřít XLD</button>
+        <input type="file" id="directory" webkitdirectory multiple hidden />
+        <input type="file" id="files" accept=".xld,.000" multiple hidden />
+      </div>
+    </header>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="archives-title">
+        <div class="panel-head">
+          <h2 id="archives-title">Archivy <span id="archive-count"></span></h2>
+          <label class="sr-only" for="archive-filter">Filtrovat archivy</label>
+          <input type="search" id="archive-filter" placeholder="Filtrovat podle názvu nebo cesty" />
+        </div>
+        <p class="empty" id="archive-empty">Vyberte složku Albionu nebo soubory XLD.</p>
+        <ul class="rows" id="archives" aria-label="Archivy"></ul>
+      </section>
+      <section class="panel" aria-labelledby="entries-title">
+        <div class="panel-head">
+          <h2 id="entries-title">Sloty <span id="entry-count"></span></h2>
+          <label class="check"><input type="checkbox" id="show-empty" /> Zobrazit i prázdné sloty</label>
+        </div>
+        <p class="empty" id="entry-status" role="status">Vyberte archiv.</p>
+        <form id="archive-export" class="archive-export" hidden>
+          <label for="png-width">Max. šířka (px)</label>
+          <input type="number" id="png-width" value="4096" min="1" max="8192" required />
+          <label for="png-palette" id="png-palette-label">Číslo palety (export i náhled)</label>
+          <input type="number" id="png-palette" min="1" max="99" placeholder="Automaticky" />
+          <button type="submit" class="secondary" id="export-png">Exportovat celý archiv do PNG</button>
+          <p class="meta" id="export-status" role="status" hidden></p>
+        </form>
+        <ul class="rows" id="entries" aria-label="Sloty archivu"></ul>
+      </section>
+      <section class="panel detail" aria-labelledby="preview-title">
+        <div class="panel-head detail-head">
+          <div>
+            <h2 id="preview-title">Obsah položky</h2>
+            <p class="meta" id="entry-meta"></p>
+          </div>
+          <div class="detail-actions">
+            <div class="slot-nav" id="slot-nav" role="group" aria-label="Procházení slotů" hidden>
+              <button type="button" class="secondary" id="slot-prev" title="Předchozí slot">← Předchozí</button>
+              <button type="button" class="secondary" id="slot-next" title="Další slot">Další →</button>
+            </div>
+            <button type="button" class="secondary" id="download" hidden>Stáhnout položku</button>
+          </div>
+        </div>
+        <p class="empty" id="preview-empty">Vyberte neprázdný slot.</p>
+        <div id="preview" class="preview" hidden>
+          <div class="view-bar">
+            <div class="segmented" role="group" aria-label="Zobrazení položky">
+              <button type="button" id="view-preview" aria-pressed="true">Náhled</button>
+              <button type="button" id="view-hex" aria-pressed="false">Hexadecimální výpis</button>
+            </div>
+            <div class="segmented zoom" id="zoom" role="group" aria-label="Zvětšení náhledu" hidden>
+              <span aria-hidden="true">Zvětšení</span>
+              <button type="button" data-scale="1" aria-pressed="false">1×</button>
+              <button type="button" data-scale="2" aria-pressed="false">2×</button>
+              <button type="button" data-scale="3" aria-pressed="false">3×</button>
+              <button type="button" data-scale="4" aria-pressed="false">4×</button>
+              <button type="button" data-scale="6" aria-pressed="false">6×</button>
+              <button type="button" data-scale="8" aria-pressed="false">8×</button>
+            </div>
+          </div>
+          <div id="decoded" class="decoded" hidden></div>
+          <div id="hex-view" hidden>
+            <div class="hex-toolbar">
+              <button type="button" class="secondary" id="prev">Předchozí</button>
+              <output id="range" aria-live="polite"></output>
+              <button type="button" class="secondary" id="next">Další</button>
+            </div>
+            <pre id="hex" tabindex="0"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="../src/xld.ts"></script>
+</body>
+</html>

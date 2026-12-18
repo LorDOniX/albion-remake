@@ -1,0 +1,11 @@
+{
+  "monsterDamagePercent": 100,
+  "monsterHealthVariancePercent": { "min": 95, "max": 105 },
+  "strengthPerBonusDamage": 25,
+  "damageVariancePercent": { "min": 50, "max": 100 },
+  "protectionVariancePercent": { "min": 50, "max": 100 },
+  "speedPerMove": 30,
+  "maxMovesPerRound": 3,
+  "blindAttackSkillPercent": 50,
+  "hurryAttacksMultiplier": 2
+}

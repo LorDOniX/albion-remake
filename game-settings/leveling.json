@@ -1,0 +1,19 @@
+{
+  "maxLevel": 50,
+  "experiencePercent": 100,
+  "levelFactor": { "multiplier": 125, "offset": 14 },
+  "maxAttacksPerRound": 4,
+  "intelligencePerMagicPointPerLevel": 30,
+  "professions": {
+    "0": { "name": "Pilot", "levelStartExperience": 25 },
+    "1": { "name": "Vědec", "levelStartExperience": 35 },
+    "2": { "name": "Iskai válečník", "levelStartExperience": 30 },
+    "3": { "name": "Mág Dži-Kas", "levelStartExperience": 25 },
+    "4": { "name": "Druid", "levelStartExperience": 25 },
+    "5": { "name": "Osvícený", "levelStartExperience": 20 },
+    "6": { "name": "Technik", "levelStartExperience": 40 },
+    "7": { "name": "(nepoužito – nepostupuje)", "levelStartExperience": 0 },
+    "8": { "name": "Oqulo Kamulos", "levelStartExperience": 25 },
+    "9": { "name": "Válečník", "levelStartExperience": 35 }
+  }
+}

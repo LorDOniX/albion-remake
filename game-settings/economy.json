@@ -1,0 +1,11 @@
+{
+  "buyPriceDivisor": 100,
+  "sellPriceDivisor": 120,
+  "healerConditionPricePercent": {
+    "poisoned": 75,
+    "diseased": 150,
+    "drunk": 40,
+    "blind": 100,
+    "insane": 120
+  }
+}

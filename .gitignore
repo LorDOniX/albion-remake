@@ -1,0 +1,27 @@
+node_modules/
+dist/
+original-game-czech-language/
+game-en/
+original-source-code/
+game-data/
+game-data-en/
+__pycache__/
+hd/
+hd-ai/
+*.pth
+.venv-ai/
+.ai-tools/
+
+# original game assets and private deployment files (not part of the repository)
+music/
+videos/
+fonts/
+tests/fixtures/dos-saves/
+server.htaccess
+build-data/
+
+# working notes
+prace*.md
+
+# macOS Finder
+.DS_Store
