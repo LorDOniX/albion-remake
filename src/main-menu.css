@@ -110,7 +110,9 @@
   position: absolute; inset: 0; z-index: 8; overflow: hidden;
   background: var(--slab, none) left top / 100% 100% no-repeat, #1b1a17;
   font: calc(9 * var(--dos-px))/1 var(--albion-font); color: #fff; text-shadow: .08em .08em #000;
+  cursor: var(--dos-cursor, default);
 }
+.main-menu-screen * { cursor: var(--dos-cursor, default); }
 .main-menu-picture {
   position: absolute; left: 50%; top: calc(96 * var(--dos-px)); transform: translate(-50%, -50%);
   width: calc(var(--w) * var(--dos-px)); height: calc(var(--h) * var(--dos-px)); image-rendering: pixelated;

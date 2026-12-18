@@ -21,6 +21,7 @@
   font: clamp(13px, 2.7vmin, 30px)/1.12 var(--albion-font); text-shadow: .09em .09em #080807;
   cursor: var(--dos-cursor, default);
 }
+.context-menu[data-dos] * { cursor: var(--dos-cursor, default); }
 .context-menu[data-dos]::before, .context-menu[data-dos]::after {
   content: ''; position: absolute; width: .32em; height: .32em;
   background: #f6d46a; border: 1px solid #6b5420; box-shadow: inset -1px -1px #a57d26;
@@ -39,7 +40,7 @@
 .context-menu[data-dos] button:hover:enabled, .context-menu[data-dos] button:focus-visible {
   background: #f3f0ea29; color: #fff;
 }
-.context-menu[data-dos] button[aria-disabled="true"] { color: #ff9a7d; cursor: default; }
+.context-menu[data-dos] button[aria-disabled="true"] { color: #ff9a7d; cursor: var(--dos-cursor, default); }
 .context-menu[data-dos] button[aria-disabled="true"][data-tone="gold"] { color: #f8d467; }
 .context-menu[data-dos] button[data-tone="gold"]:hover:enabled, .context-menu[data-dos] button[data-tone="gold"]:focus-visible { color: #ffe08a; }
 .context-menu[data-dos] hr { border: 0; margin: .3em 0 0; }
