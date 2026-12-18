@@ -21,6 +21,7 @@ import { bigGuy } from './movement2d.ts';
 import { MapScene2D } from './scene2d.ts';
 import { advanceStory, storyPlace } from './story-progress.ts';
 import { forgetDataFiles, storeDataFiles, storedDataFiles, storedDataInfo } from './stored-data.ts';
+import { collectDroppedFiles, extractZipFiles } from './drop-import.ts';
 import { setupTouchControls, startGamepadController } from './input-extras.ts';
 import { SpecialItemHud } from './special-item-hud.ts';
 import { newGame, startOriginalGame, TORONTO_START, type GameState, type LocatedSound, type PartyMember } from './state.ts';
@@ -51,7 +52,9 @@ function element<T extends HTMLElement>(id: string) {
 translatePage();
 
 const importButton = element<HTMLButtonElement>('import');
+const importZipButton = element<HTMLButtonElement>('import-zip');
 const directory = element<HTMLInputElement>('directory');
+const zipFileInput = element<HTMLInputElement>('zip-file');
 const mapSelect = element<HTMLSelectElement>('map-select');
 const status = element('status');
 const reset = element<HTMLButtonElement>('reset');
@@ -128,6 +131,7 @@ function updateControls() {
   const defeated = partyDefeated();
   const playing = !gameScreen.hidden;
   importButton.disabled = busy;
+  importZipButton.disabled = busy;
   mapSelect.disabled = busy || defeated || !installation;
   reset.disabled = busy || defeated || !scene;
   newButton.disabled = busy || !installation;
@@ -3087,6 +3091,7 @@ async function useInstallation(source: Installation, message: string) {
   game = newGame();
   eventState = new MapEventState(game.events);
   importButton.hidden = true;
+  importZipButton.hidden = true;
   setStatus(message);
   updateControls();
   applySlab(source).catch(() => undefined);
@@ -3109,6 +3114,10 @@ async function useInstallation(source: Installation, message: string) {
 importButton.addEventListener('click', () => {
   audio.unlock();
   directory.click();
+});
+importZipButton.addEventListener('click', () => {
+  audio.unlock();
+  zipFileInput.click();
 });
 // MAINMENU.C Exit_Options_object: the volumes and 3D_MAP.C Set_3D_window_size (120–360 × 64–192, centred).
 onOptions(current => {
@@ -3487,9 +3496,7 @@ window.addEventListener('keydown', event => {
     openCheatConsole();
   }
 });
-directory.addEventListener('change', () => {
-  const files = Array.from(directory.files ?? []);
-  directory.value = '';
+async function importPickedFiles(files: File[]) {
   if (!files.length) return;
   let source: Installation;
   try {
@@ -3510,6 +3517,65 @@ directory.addEventListener('change', () => {
           'The data could not be stored in the browser (perhaps there is no space left); next time the folder will have to be chosen again.');
         void showDataSource();
       });
+  }
+}
+
+directory.addEventListener('change', () => {
+  const files = Array.from(directory.files ?? []);
+  directory.value = '';
+  void importPickedFiles(files);
+});
+zipFileInput.addEventListener('change', async () => {
+  const file = zipFileInput.files?.[0];
+  zipFileInput.value = '';
+  if (!file) return;
+  setStatus(tr('Rozbaluji .zip archiv…', 'Extracting .zip archive…'));
+  try {
+    const files = await extractZipFiles(file, (done, total) => {
+      setStatus(tr(`Rozbaluji .zip archiv (${done}/${total})…`, `Extracting .zip archive (${done}/${total})…`));
+    });
+    await importPickedFiles(files);
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : String(error), true);
+  }
+});
+
+let dragDepth = 0;
+const setDropActive = (active: boolean) => { titleScreen.classList.toggle('drop-active', active); };
+window.addEventListener('dragenter', event => {
+  if (titleScreen.hidden) return;
+  if (!event.dataTransfer?.types?.includes('Files')) return;
+  event.preventDefault();
+  dragDepth++;
+  setDropActive(true);
+});
+window.addEventListener('dragover', event => {
+  if (titleScreen.hidden) return;
+  if (!event.dataTransfer?.types?.includes('Files')) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+});
+window.addEventListener('dragleave', event => {
+  if (titleScreen.hidden) return;
+  if (!event.dataTransfer?.types?.includes('Files')) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) setDropActive(false);
+});
+window.addEventListener('drop', async event => {
+  if (titleScreen.hidden) return;
+  if (!event.dataTransfer?.types?.includes('Files')) return;
+  event.preventDefault();
+  dragDepth = 0;
+  setDropActive(false);
+  audio.unlock();
+  setStatus(tr('Načítám přetažené soubory…', 'Reading dropped files…'));
+  try {
+    const files = await collectDroppedFiles(event.dataTransfer, (done, total) => {
+      setStatus(tr(`Rozbaluji .zip archiv (${done}/${total})…`, `Extracting .zip archive (${done}/${total})…`));
+    });
+    await importPickedFiles(files);
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : String(error), true);
   }
 });
 
@@ -3637,6 +3703,7 @@ updateControls();
     'Choose the folder with the Albion installation (its root or XLDLIBS). The files are read straight from the disk and kept in the browser.'));
 })().catch(error => {
   importButton.hidden = false;
+  importZipButton.hidden = false;
   setStatus(error instanceof Error ? error.message : String(error), true);
 });
 if (import.meta.env.DEV) {

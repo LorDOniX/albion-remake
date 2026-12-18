@@ -24,6 +24,7 @@
         <button type="button" id="view-ending" class="menu-item" data-en="Ending">Závěr</button>
         <button type="button" id="switch-language" class="menu-item">English</button>
         <button type="button" id="import" class="menu-item" data-en="Choose game folder">Vybrat složku hry</button>
+        <button type="button" id="import-zip" class="menu-item" data-en="Choose .zip archive">Vybrat .zip archiv</button>
       </nav>
       <p class="title-status" id="title-status" role="status" data-en="Loading game data…">Načítám data hry…</p>
       <a class="title-archive" href="./public/xld.html" data-en="XLD archive browser">Prohlížeč archivů XLD</a>
@@ -36,6 +37,7 @@
         <a class="title-archive" href="./public/jukebox.html" data-en="Music (Jukebox)">Hudba (Jukebox)</a>
       </nav>
       <input id="directory" type="file" webkitdirectory multiple hidden />
+      <input id="zip-file" type="file" accept=".zip,application/zip" hidden />
       <input id="dos-save-file" type="file" hidden />
     </div>
   </section>
