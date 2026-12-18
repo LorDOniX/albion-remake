@@ -42,7 +42,7 @@ h2 { font-size: 14px; font-weight: 680; margin: 0; }
 .viewport canvas { display: block; width: 100%; height: 100%; min-height: 0; min-width: 0; touch-action: none; cursor: grab; grid-area: 1 / 1; }
 .viewport canvas:active { cursor: grabbing; }
 .viewport canvas:focus-visible { outline: none; }
-#scene-2d { cursor: default; image-rendering: pixelated; }
+#scene-2d { cursor: var(--dos-cursor, default); image-rendering: pixelated; }
 .viewport #special-item-hud {
   position: absolute; left: calc(100cqw * 5 / 360); top: calc(100cqw * 5 / 360);
   width: calc(100cqw * 32 / 360); height: calc(100cqw * 94 / 360);
@@ -117,7 +117,7 @@ dd { margin: 0; font: 12px var(--mono); color: var(--green); align-self: center;
   width: var(--dos-width); min-height: var(--dos-height); max-width: none; max-height: none;
   padding: calc(5 * var(--dos-px)) calc(18 * var(--dos-px)) calc(5 * var(--dos-px)) calc(5 * var(--dos-px));
   color: #f3f0ea; background: rgb(9 8 7 / .78); border: calc(1.6 * var(--dos-px)) double #e0b850; border-radius: 0;
-  font: calc(9 * var(--dos-px))/1.3 var(--albion-font); text-shadow: .08em .08em #000; cursor: pointer;
+  font: calc(9 * var(--dos-px))/1.3 var(--albion-font); text-shadow: .08em .08em #000; cursor: var(--dos-cursor, pointer);
 }
 #map-message[data-dos]::backdrop { background: transparent; }
 #map-message[data-dos] #message-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -266,7 +266,9 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
   position: relative; flex: 1 1 auto; min-height: 0; color: var(--ink);
   /* STATAREA.C draws over the bottom 48 lines of SLAB, whose sunken boxes hold the help line and the messages. */
   background: var(--slab, none) left bottom / 100% auto no-repeat, var(--stone);
+  cursor: var(--dos-cursor, default);
 }
+.hud * { cursor: var(--dos-cursor, default); }
 /* The same party row as in the inventory (360 × 240 screen: x 4, y 194, 174 × 44; the portraits centred in it). */
 .hud-party {
   position: absolute; left: calc(4 * var(--dos-px)); top: calc(2 * var(--dos-px));
