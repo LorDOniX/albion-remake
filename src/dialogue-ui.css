@@ -50,7 +50,16 @@
   text-align: justify; text-align-last: left;
 }
 .dos-dialogue-text[data-align="center"] { text-align: center; text-align-last: center; }
+/* FONT.H ink palette (0–8): SHADOW, SILVER, GOLD, BRONZE, GREEN, ORANGE, RED, WHITE, GREY. */
+.dos-dialogue-text [data-ink="0"], .dos-dialogue-text [data-ink="000"] { color: #2b2926; }
 .dos-dialogue-text [data-ink="1"], .dos-dialogue-text [data-ink="001"] { color: #f3f0ea; }
+.dos-dialogue-text [data-ink="2"], .dos-dialogue-text [data-ink="002"] { color: #f0cf6a; }
+.dos-dialogue-text [data-ink="3"], .dos-dialogue-text [data-ink="003"] { color: #d49b54; }
+.dos-dialogue-text [data-ink="4"], .dos-dialogue-text [data-ink="004"] { color: #7be07b; }
+.dos-dialogue-text [data-ink="5"], .dos-dialogue-text [data-ink="005"] { color: #f09a42; }
+.dos-dialogue-text [data-ink="6"], .dos-dialogue-text [data-ink="006"] { color: #f06858; }
+.dos-dialogue-text [data-ink="7"], .dos-dialogue-text [data-ink="007"] { color: #ffffff; }
+.dos-dialogue-text [data-ink="8"], .dos-dialogue-text [data-ink="008"] { color: #a8a49c; }
 /* A party member cutting in: a darkened window over the top with the speaker's portrait and words, both centred
  *  in its height. */
 .dos-dialogue-interjection {
@@ -62,9 +71,11 @@
   flex: none; width: calc(34 * var(--dos-px)); height: calc(37 * var(--dos-px)); image-rendering: pixelated;
 }
 .dos-dialogue-interjection .dos-dialogue-text { flex: 1; }
-/* The multiple-choice window: stone, gold frame, one entry per line, all in silver. DIALOGUE.C stands it on Panel_Y,
- * so its top moved with the number of entries; the port keeps the top at y 88 (where Joe's six entries with their empty
- * line start in the DOS game, about y 93) and lets it grow down to 3 pixels above the panel, a longer list scrolls. */
+/* The multiple-choice window: stone, gold frame, one entry per line; story answers in gold (GOLD_TEXT),
+ * FAQ/default entries below the gap in silver (SILVER_TEXT), matching DIALOGUE.C Draw_MC_entry. DIALOGUE.C stands it
+ * on Panel_Y, so its top moved with the number of entries; the port keeps the top at y 88 (where Joe's six entries
+ * with their empty line start in the DOS game, about y 93) and lets it grow down to 3 pixels above the panel, a longer
+ * list scrolls. */
 .dos-dialogue-choices {
   top: calc(88 * var(--dos-px)); display: flex; max-height: calc((192 - 3 - 88) * var(--dos-px));
   padding: calc(4 * var(--dos-px)) calc(5 * var(--dos-px));
@@ -78,6 +89,7 @@
   display: block; width: 100%; padding: 0 calc(1 * var(--dos-px)); text-align: justify; text-align-last: left; font: inherit;
   color: #f3f0ea; text-shadow: inherit; background: none; border: 0; border-radius: 0; cursor: var(--dos-cursor, pointer);
 }
+.dos-dialogue-choice[data-kind="answer"] { color: #f0cf6a; }
 /* Highlight_MC_entry_object: the entry under the mouse is lightened. */
 .dos-dialogue-choice:hover, .dos-dialogue-choice:focus-visible,
 .dos-dialogue-word:hover, .dos-dialogue-word:focus-visible { background: #ffffff26; outline: none; }

@@ -182,6 +182,8 @@ export class DialogueScreen {
       const buttons = choices.map(({ value, label, gap }) => {
         const entry = node('button', 'dos-dialogue-choice', label);
         entry.toggleAttribute('data-gap', Boolean(gap));
+        // DIALOGUE.C Draw_MC_entry: NORMAL_MC_ENTRY_TYPE (answer:*) uses GOLD_TEXT, FAQ/DEFAULT use SILVER_TEXT.
+        if (value.startsWith('answer:')) entry.dataset.kind = 'answer';
         entry.type = 'button';
         entry.setAttribute('role', 'menuitem');
         entry.onclick = () => finish(value);

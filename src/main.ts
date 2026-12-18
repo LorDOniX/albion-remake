@@ -1178,6 +1178,7 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
     return button;
   }));
   messageDialog.toggleAttribute('data-dos', dos);
+  messageDialog.toggleAttribute('data-spoken', dos && !requester && Boolean(portrait));
   messageDialog.toggleAttribute('data-dos-requester', requester);
   messageDialog.toggleAttribute('data-dos-choices', dos && asking && !requester);
   messageDialog.toggleAttribute('data-dos-list', requester && actions.length > 2);
@@ -1220,7 +1221,7 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
     messageDialog.addEventListener('close', () => {
       messageDialog.removeEventListener('click', proceed);
       messageDialog.removeEventListener('keydown', proceed);
-      for (const name of ['data-dos', 'data-dos-requester', 'data-dos-choices', 'data-dos-list', 'data-map-overlay']) {
+      for (const name of ['data-dos', 'data-spoken', 'data-dos-requester', 'data-dos-choices', 'data-dos-list', 'data-map-overlay']) {
         messageDialog.removeAttribute(name);
       }
       click?.remove();
@@ -1780,8 +1781,12 @@ async function playCampaignScript(source: Installation, map: World['map'], id: n
             person = await request;
           }
           if (spans.length) spans.push({ text: '\n\n' });
-          if (lines.length > 1 && person?.name) spans.push({ text: `${person.name}: `, strong: true });
-          spans.push(...parseDialogueText(raw, textCast()).spans);
+          const spoken = line.who === 'party' || line.who === 'active' || line.who === 'npc';
+          if (lines.length > 1 && person?.name) spans.push({ text: `${person.name}: `, tone: spoken ? 2 : undefined, strong: true });
+          const parsedSpans = parseDialogueText(raw, textCast()).spans;
+          spans.push(...(spoken && lines.length > 1
+            ? parsedSpans.map(span => span.tone === undefined ? { ...span, tone: 2 } : span)
+            : parsedSpans));
           speaker = lines.length === 1 ? person : undefined;
         }
         if (!spans.length) return;
