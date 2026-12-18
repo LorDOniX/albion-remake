@@ -1125,7 +1125,7 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
     else picture.getContext('2d')!.putImageData(new ImageData(rgba(image.frames[0], palette), image.width, image.height), 0, 0);
   }
   const content = typeof text === 'string' ? parseDialogueText(text, textCast()) : text;
-  if (!choices.length && !numberInput && !mapOverlay && content.spans.length) {
+  if (!choices.length && !numberInput && (!mapOverlay || Boolean(portrait)) && content.spans.length) {
     recordJournal(content.spans.map(s => s.text).join(''), title);
   }
   body.style.textAlign = content.align;
@@ -1204,6 +1204,13 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
   const proceed = (event: Event) => {
     if (event instanceof KeyboardEvent && !['Enter', ' ', 'Escape'].includes(event.key)) return;
     event.preventDefault();
+    const line = parseFloat(getComputedStyle(body).lineHeight) || 1;
+    const more = body.scrollHeight - (body.scrollTop + body.clientHeight) > line / 2;
+    if (more && !(event instanceof KeyboardEvent && event.key === 'Escape')) {
+      const page = Math.max(line, Math.floor(body.clientHeight / line) * line);
+      body.scrollTop = Math.min(body.scrollTop + page, body.scrollHeight - body.clientHeight);
+      return;
+    }
     messageDialog.close('');
   };
   if (dos && !asking) {
@@ -1213,6 +1220,7 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
   return new Promise<string>(resolve => {
     messageDialog.returnValue = '';
     messageDialog.showModal();
+    body.scrollTop = 0;
     if (dos && !asking) messageDialog.focus({ preventScroll: true });
     if (script) {
       body.focus({ preventScroll: true });
@@ -1291,7 +1299,7 @@ async function updateHud() {
   const paletteId = world.map.paletteId;
   const slots = await Promise.all(party.map(async (member, index) => {
     const stats = await effectiveStats(source, member);
-    const key = `${stats?.portrait}:${paletteId}:${hdToggle.checked}`;
+    const key = `${stats?.portrait}:${paletteId}:${hdToggle.checked}:${hdPortraitStyle()}`;
     let portrait = portraitCache.get(key);
     if (!portrait && stats?.portrait) {
       const image = await source.portrait(stats.portrait).catch(() => undefined);
@@ -2802,6 +2810,7 @@ async function mainMenu(mode: 'start' | 'map' | 'over' | 'combat', combatScreen?
         await optionsWindow(frame, text, mode === 'map' || mode === 'combat' ? difficultyOption() : undefined);
       } else if (choice === 'port-settings') {
         await dialogChoice(settingsDialog);
+        if (element<HTMLDialogElement>('cheat-dialog').open) break;
       } else if (choice === 'intro' || choice === 'credits') {
         await playVideo(choice);
       } else if (choice === 'end') {
@@ -3211,6 +3220,7 @@ const hdPortraitSelect = element<HTMLSelectElement>('hd-portrait-style');
 hdPortraitSelect.value = hdPortraitStyle();
 hdPortraitSelect.addEventListener('change', () => {
   setHdPortraitStyle(hdPortraitSelect.value as HdPortraitStyle);
+  portraitCache.clear();
   void updateHud();
 });
 const fillScreenToggle = element<HTMLInputElement>('fill-screen');
@@ -3774,6 +3784,7 @@ const openCheatBtn = element<HTMLButtonElement>('open-cheat-console');
 const applyCheatMode = (on: boolean) => {
   document.body.dataset.cheat = on ? '1' : '0';
   openCheatBtn.hidden = !on;
+  if (openCheatBtn.parentElement) openCheatBtn.parentElement.hidden = !on;
   writeSetting('albion-cheat-mode', on ? '1' : '0');
 };
 cheatToggle.checked = readSetting('albion-cheat-mode') === '1';
@@ -3790,6 +3801,7 @@ function openCheatConsole() {
     element<HTMLInputElement>('cheat-y').value = String(spawn.y);
   }
   element('cheat-status').textContent = '';
+  closeContextMenu();
   if (settingsDialog.open) settingsDialog.close();
   if (!dialog.open) dialog.showModal();
 }

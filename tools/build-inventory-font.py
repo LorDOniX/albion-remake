@@ -1,21 +1,34 @@
 """Turn the Czech DOS normal bitmap font into a scalable browser font (stdlib only)."""
+import os
 import re
 import struct
 import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-archive = (ROOT / 'original-game-czech-language/XLDLIBS/FONTS0.XLD').read_bytes()
+def find_file(rel: str) -> Path:
+    candidates = [
+        ROOT / rel,
+        ROOT.parent / 'albion-deploy' / rel,
+    ]
+    if env := os.environ.get('ALBION_DATA'):
+        candidates.insert(0, Path(env) / rel.removeprefix('original-game-czech-language/'))
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError(f'Missing {rel}; checked {", ".join(str(p) for p in candidates)}')
+
+archive = find_file('original-game-czech-language/XLDLIBS/FONTS0.XLD').read_bytes()
 assert archive[:8] == b'XLD0I\0\x02\0'
 size, = struct.unpack_from('<I', archive, 8)
 bitmap = archive[16:16 + size]
-source = (ROOT / 'original-source-code/MS-DOS/051195/ALBION/SRC/UI/FONT.C').read_text(encoding='latin1')
+source = find_file('original-source-code/MS-DOS/051195/ALBION/SRC/UI/FONT.C').read_text(encoding='latin1')
 widths = list(map(int, re.findall(r'\d+', re.sub(r'/\*.*?\*/', '',
     source.split('Normal_width_table[] = {', 1)[1].split('}', 1)[0], flags=re.S))))
 characters = (dict(zip('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890', range(1, 63))) |
     dict(zip('.:,;\'”"?!/()#%&*+-=><♂♀', [70,71,72,73,74,76,76,77,78,79,80,81,82,83,85,84,86,87,88,89,90,92,93])) |
     dict(zip('éáäóúůýí', [94,95,96,104,105,106,107,108])) |
-    {' ': 0, '·': 70, '\u00a0': 0})
+    {' ': 0, '·': 70, '\u00a0': 0, '„': 76, '“': 76, '’': 74, '‘': 74, '–': 87, '—': 87, '×': 24})
 
 U = 128
 ASC, DESC = 7 * U, -2 * U
@@ -78,8 +91,8 @@ for character, index in characters.items():
     width = widths[index] if 0 < index < len(widths) else max((len(row.rstrip(b'\0')) for row in rows), default=2)
     glyphs[character] = rows, (width + 1) * U, None
 
-# Add marks above the complete DOS capitals without shifting the letter or changing its advance.
-for character in 'ÁÉÍÓÚÝŮÄ':
+# Add marks above the complete DOS capitals and German umlauts without shifting the letter or changing its advance.
+for character in 'ÁÉÍÓÚÝŮÄÖÜöü':
     base, mark = unicodedata.normalize('NFD', character)
     rows, advance, _ = glyphs[base]
     glyphs[character] = rows, advance, mark
@@ -158,5 +171,8 @@ def build_font(family, monospaced=False):
     return font
 
 
-(ROOT / 'fonts/albion-dos.ttf').write_bytes(build_font('Albion DOS'))
-(ROOT / 'fonts/albion-dos-mono.ttf').write_bytes(build_font('Albion DOS Mono', monospaced=True))
+out_dir = ROOT / 'fonts'
+out_dir.mkdir(exist_ok=True)
+(out_dir / 'albion-dos.ttf').write_bytes(build_font('Albion DOS'))
+(out_dir / 'albion-dos-mono.ttf').write_bytes(build_font('Albion DOS Mono', monospaced=True))
+print(f'Wrote {out_dir / "albion-dos.ttf"} and {out_dir / "albion-dos-mono.ttf"} ({len(glyphs)} glyphs)')

@@ -38,7 +38,7 @@ button:hover:not(:disabled) { filter: brightness(1.13); }
 button:disabled { cursor: default; opacity: .45; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .workspace { display: grid; grid-template-columns: minmax(205px, 1fr) minmax(156px, .7fr) minmax(0, 2.5fr); gap: 12px; align-items: start; }
-.panel { min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
 .panel-head { padding: 14px; min-height: 94px; border-bottom: 1px solid var(--line); }
 h2 { margin: 0 0 10px; font-size: 1rem; }
 h2 span { color: var(--muted); font: .75rem var(--mono); margin-left: 6px; }

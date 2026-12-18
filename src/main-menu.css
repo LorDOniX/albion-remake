@@ -134,3 +134,4 @@
   background: #14121052; box-shadow: inset 1px 1px #0d0c0ac2, inset -1px -1px #aaa39699;
   font: inherit; color: #f3f0ea; text-shadow: inherit; caret-color: #f8d467;
 }
+.dos-input-line:focus-visible { outline: 1px solid #e0b850; outline-offset: 0; }

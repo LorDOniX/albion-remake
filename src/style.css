@@ -344,7 +344,10 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
   margin-top: 12px; padding-top: 12px; border-top: 1px solid #8d857166;
 }
 .settings-footer .menu-item { width: auto; min-width: 200px; }
-@media (max-width: 640px) { #settings-dialog .settings { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  #settings-dialog .settings { grid-template-columns: 1fr; }
+  #settings-dialog .settings label:has(select) { flex-direction: column; align-items: stretch; }
+}
 .settings label { display: flex; gap: 8px; align-items: center; background: #1d1b17b3; padding: 8px 10px; border-radius: 2px; cursor: pointer; }
 .settings h3 { margin: 6px 0 0; font: 700 15px var(--albion-font); color: var(--gold); }
 .settings-data { margin: 0; padding: 0 2px; }
@@ -467,10 +470,11 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 #map-message[data-dos] .message-body { display: flex; gap: calc(8 * var(--dos-px)); align-items: center; }
 #map-message[data-dos] #message-portrait {
   width: calc(34 * var(--dos-px)); height: calc(37 * var(--dos-px)); margin: 0 0 0 calc(4 * var(--dos-px));
-  border: 0; box-shadow: inset -1px -1px #8d898584;
+  border: 0; box-shadow: none;
 }
 #map-message[data-dos] #message-text {
-  max-height: calc(150 * var(--dos-px)); overflow: auto; scrollbar-width: thin; text-align: justify;
+  margin: calc(4 * var(--dos-px)) 0; max-height: calc(12 * 1.3 * 9 * var(--dos-px));
+  overflow: hidden auto; scrollbar-width: thin; text-align: justify;
 }
 #map-message[data-dos] #script-picture { display: none; }
 /* A paragraph is a block with half a line before it; the script text box takes no focus ring. */
@@ -479,7 +483,7 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 #map-message[data-dos] #message-text:focus-visible { outline: none; }
 /* A script line in the DOS window keeps the window's size and text box, not the script dialog's. */
 #map-message[data-dos][data-script] { width: var(--dos-width); }
-#map-message[data-dos][data-script] #message-text { padding: 0; max-height: calc(150 * var(--dos-px)); }
+#map-message[data-dos][data-script] #message-text { padding: 0; max-height: calc(12 * 1.3 * 9 * var(--dos-px)); }
 
 /* Choices in a text window (conversation topics, items): portrait vertically centred on the left, text and choices beside it. */
 #map-message[data-dos-choices][open] {
@@ -490,7 +494,7 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 #map-message[data-dos-choices] #message-text { grid-column: 2; grid-row: 1; margin-bottom: 0; }
 #map-message[data-dos-choices] #message-actions {
   grid-column: 2; grid-row: 2;
-  display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: calc(4 * var(--dos-px)) 0 1em;
+  display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: calc(4 * var(--dos-px)) 0;
   padding-left: 0;
 }
 #map-message[data-dos-choices] #message-actions button {

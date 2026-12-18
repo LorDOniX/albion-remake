@@ -14,16 +14,16 @@
 .combat-view { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .combat-field, .combat-hud { --dos-px: calc(100cqw / 360); }
 .combat-field {
-  /* TACTICAL.C: window (74, 24), 208 × 155; first square (82, 32). */
-  position: absolute; inset: calc(24 * var(--dos-px)) auto auto calc(74 * var(--dos-px));
+  /* TACTICAL.C: window (74, 24), 208 × 155; shifted up to y 16 so the quick-action bar sits cleanly below the board. */
+  position: absolute; inset: calc(16 * var(--dos-px)) auto auto calc(74 * var(--dos-px));
   box-sizing: border-box;
   width: calc(208 * var(--dos-px)); height: calc(155 * var(--dos-px));
   border: calc(2 * var(--dos-px)) ridge #e4bb55;
   box-shadow: inset 0 0 0 calc(var(--dos-px)) #6b5024, calc(3 * var(--dos-px)) calc(3 * var(--dos-px)) #100e0c91;
-  /* The stone at the window's own place on the 360 × 240 SLAB (its padding box starts at 76, 26), so no part of the
+  /* The stone at the window's own place on the 360 × 240 SLAB (its padding box starts at 76, 18), so no part of the
      status area at the bottom of SLAB shows up as a seam. */
   background: linear-gradient(#08090e33, #08090e33),
-    var(--combat-slab, none) calc(-76 * var(--dos-px)) calc(-26 * var(--dos-px)) / calc(360 * var(--dos-px)) calc(240 * var(--dos-px)) no-repeat,
+    var(--combat-slab, none) calc(-76 * var(--dos-px)) calc(-18 * var(--dos-px)) / calc(360 * var(--dos-px)) calc(240 * var(--dos-px)) no-repeat,
     #262626;
 }
 .combat-grid {
@@ -98,8 +98,8 @@
   font: calc(10 * var(--dos-px))/1 var(--albion-font); text-shadow: .08em .08em #000;
 }
 .combat-quick-bar {
-  position: absolute; right: calc(4 * var(--dos-px)); top: calc(4 * var(--dos-px));
-  display: flex; gap: calc(2 * var(--dos-px));
+  position: absolute; left: 50%; top: calc(100% + 5 * var(--dos-px)); transform: translateX(-50%);
+  display: flex; gap: calc(3 * var(--dos-px)); white-space: nowrap;
 }
 .combat-quick-btn {
   height: calc(13 * var(--dos-px)); padding: 0 calc(4 * var(--dos-px));

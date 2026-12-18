@@ -62,6 +62,22 @@ const SELECTORS: Record<string, CastRole> = {
 // "^ ^ LEAD}{NAME}", "jed v HIS }těle"), or "{WO RDBathrig}" with a stray space in EVNTTXT3[20].
 const BROKEN_VARIABLE = /(\p{L})?(?:\(|(?<![{\p{L}]))(LEAD|SUBJ|INVE|SELF|DIAL|COMB|VICT|HE|HIM|HIS|MAN)( *)\}/gu;
 
+// Original Czech DOS FONTS0.XLD had no uppercase Czech glyphs, so sentence starts, quotes, labels and
+// all-caps abbreviations ("šTě", "žB-") used lowercase accented letters ("útok", "řekni", ". úžasná").
+export function fixCzechCase(text: string, atStart = false) {
+  if (!/[áéíóúůčďěňřšťžý]/.test(text)) return text;
+  let out = text
+    .replace(/([áéíóúůčďěňřšťžý])(?=[A-Z])/g, ch => ch.toLocaleUpperCase('cs'))
+    .replace(/(?<=[A-ZÁÉÍÓÚÝŮČĎĚŇŘŠŤŽ]{2})([áéíóúůčďěňřšťžý])(?![a-záéíóúůčďěňřšťžý])/g, ch => ch.toLocaleUpperCase('cs'));
+  out = out.replace(/(^|\n|(?<!\.\.)[.!?]\s+|(?:^|[\s\n])["„])([áéíóúůčďěňřšťžý])/g, (match, prefix: string, ch: string) =>
+    prefix === '' && !atStart ? match : prefix + ch.toLocaleUpperCase('cs'));
+  return out;
+}
+
+export function capitalizeCzech(text: string) {
+  return fixCzechCase(text, true);
+}
+
 export function parseDialogueText(raw: string, people: string | TextCast = 'Tom') {
   raw = raw.replace(/\{WO RD/g, '{WORD').replace(BROKEN_VARIABLE, (_, letter: string | undefined, tag: string, pad: string) =>
     `${letter ? `${letter} ` : ''}{${tag}${pad}}`);
@@ -75,9 +91,15 @@ export function parseDialogueText(raw: string, people: string | TextCast = 'Tom'
   let strong = false;
   let technical = false;
   let align: 'left' | 'center' | 'right' = 'left';
+  let atStart = true;
   const append = (text: string) => {
+    if (!text) return;
     // DOS all-capital terminal strings reuse the accent glyphs from lowercase.
     if (technical && /[A-Z]/.test(text) && !/[a-z]/.test(text)) text = text.toLocaleUpperCase('cs');
+    else text = fixCzechCase(text, atStart);
+    if (/\S/.test(text) || text.includes('\n')) {
+      atStart = /(?:\n|(?<!\.\.)[.!?]\s+|(?:^|[\s\n])["„])$/.test(text);
+    }
     if (answer) answer.label += text;
     else spans.push({ text, tone, strong, technical });
   };
@@ -91,6 +113,7 @@ export function parseDialogueText(raw: string, people: string | TextCast = 'Tom'
     else if (tag.startsWith('WORD')) words.push(tag.slice(4).trim());
     else if (/^BLOK\d{3}$/.test(tag)) {
       answer = { value: String(Number(tag.slice(4))), label: '' };
+      atStart = true;
       choices.push(answer);
     } else if (/^INK +\d+$/.test(tag)) tone = Number(tag.slice(3));
     else if (tag === 'HIGH' || ['BIG', 'FAT', 'FAHI'].includes(tag.trim())) strong = true;

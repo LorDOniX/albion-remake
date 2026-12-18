@@ -1,6 +1,6 @@
 import { indexedImage, type IndexedImage, type Installation, type ItemPacket, type Loot } from './assets.ts';
 import { readPicture } from './picture.ts';
-import { parseDialogueText } from './dialogue.ts';
+import { capitalizeCzech, parseDialogueText } from './dialogue.ts';
 import './inventory.css';
 import { interfaceArt, interfaceArtHd } from './interface-art.ts';
 import { readItemUse } from './events.ts';
@@ -544,7 +544,7 @@ export async function selectSpell(source: Installation, host: HTMLElement, title
   area: number, help: (line: string, warning?: boolean) => void) {
   const sys = async (id: number, fallback: string) => ((await source.systemText(id).catch(() => '')) || fallback).replace(/\{[^}]*\}/g, '').trim();
   const [needs, needsLife, wrongArea, tooMuch] = await Promise.all([sys(424, 'Potřebuje %u magických bodů'),
-    sys(427, 'Potřebuje %u MB a %u žB'), sys(423, 'Kouzlo nelze seslat tady a teď!'), sys(426, 'Nemá dostatek sil na vyvolání tohoto kouzla!')]);
+    sys(427, 'Potřebuje %u MB a %u ŽB'), sys(423, 'Kouzlo nelze seslat tady a teď!'), sys(426, 'Nemá dostatek sil na vyvolání tohoto kouzla!')]);
   const palette = await source.palette(INVENTORY_PALETTE);
   const full = interfaceArt('strengthFull', palette), empty = interfaceArt('strengthEmpty', palette);
   const popup = node('dialog', undefined, 'dos-spells');
@@ -567,10 +567,11 @@ export async function selectSpell(source: Installation, host: HTMLElement, title
     const quantity = life === undefined ? 0 : life ? 1 : spell.cost ? Math.floor(magic / spell.cost) : 1;
     const count = node('span', here ? String(Math.min(999, quantity)) : '', 'dos-spell-count');
     count.toggleAttribute('data-red', life !== 0);
-    row.append(node('span', spell.name, 'dos-spell-name'), bar, count);
+    const spellLabel = capitalizeCzech(spell.name);
+    row.append(node('span', spellLabel, 'dos-spell-name'), bar, count);
     const line = !here ? wrongArea : life === undefined ? tooMuch
       : life ? needsLife.replace('%u', String(spell.cost)).replace('%u', String(life)) : needs.replace('%u', String(spell.cost));
-    row.setAttribute('aria-label', `${spell.name}: ${line}`);
+    row.setAttribute('aria-label', `${spellLabel}: ${line}`);
     row.toggleAttribute('aria-disabled', !castable);
     row.onpointerenter = row.onfocus = () => help(line, !castable || Boolean(life));
     row.onpointerleave = row.onblur = () => help('');
@@ -726,7 +727,7 @@ async function examineItem(host: HTMLDialogElement, art: Art, item: Item, packet
   const ids = [64, 675, 676, 681, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 692, 693, 22 + item.type,
     635 + item.attribute, 643 + item.skill, 643 + item.skillTax1, 643 + item.skillTax2];
   const texts = new Map(await Promise.all(ids.map(async id =>
-    [id, ((await source.systemText(id).catch(() => '')) ?? '').replace(/\{[^}]*\}/g, '').trim()] as const)));
+    [id, capitalizeCzech(((await source.systemText(id).catch(() => '')) ?? '').replace(/\{[^}]*\}/g, '').trim())] as const)));
   const sys = (id: number, fallback: string) => texts.get(id) || fallback;
   const flags = packet.flags ?? 0;
   const checked = Boolean(flags & 1), cursed = Boolean(flags & 4);
@@ -769,7 +770,7 @@ async function examineItem(host: HTMLDialogElement, art: Art, item: Item, packet
     return { info, frame };
   };
   const page2 = async () => {
-    const none = sys(687, 'žádný');
+    const none = sys(687, 'Žádný');
     const bonus = (label: string, value: number) => value ? `${label} ${cursed ? -value : value >= 0 ? `+${value}` : value}` : none;
     const rows: [string, string | HTMLElement][] = [
       [sys(685, 'Dovednost tax 1'), item.malus1 ? `${sys(643 + item.skillTax1, '')} ${-item.malus1}` : none],
@@ -781,7 +782,7 @@ async function examineItem(host: HTMLDialogElement, art: Art, item: Item, packet
     ];
     if (item.spell) {
       const spell = await source.spell(item.spell).catch(() => undefined);
-      rows.push([sys(692, 'Kouzlo'), `${spell?.name ?? ''} (${packet.charges ?? 0})`],
+      rows.push([sys(692, 'Kouzlo'), `${capitalizeCzech(spell?.name ?? '')} (${packet.charges ?? 0})`],
         [sys(693, 'Očarování'), `${packet.enchantments ?? 0} / ${item.maxEnchantments}`]);
     }
     const list = table(rows);
@@ -844,8 +845,8 @@ export async function showParty(source: Installation, game: GameState, palette: 
   const sys = (id: number, fallback: string, ...values: (string | number)[]) => {
     let text = (systemTexts.get(id) || fallback).replace(/\{INK \d+\}/g, '');
     for (const value of values) text = text.replace(/%l?[sdu]/, String(value));
-    return text.replace(/\{INVE\}\{NAME\}/g, String(values[0] ?? ''))
-      .replace(/\{LEAD\}\{NAME\}/g, partyLeader(game)?.name ?? '').trim();
+    return capitalizeCzech(text.replace(/\{INVE\}\{NAME\}/g, String(values[0] ?? ''))
+      .replace(/\{LEAD\}\{NAME\}/g, partyLeader(game)?.name ?? '').trim());
   };
   let emptied = false;
   const chestTitle = chest?.aftermath ? sys(548, 'Předměty zanechány vzadu')
@@ -1336,7 +1337,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       for (const { type, strength } of game.temporarySpells?.get(member.id) ?? []) {
         const entry = node('li');
         entry.style.gridRow = String(type + 1);
-        entry.append(node('span', sys(670 + type, ['útok', 'Ochrana', 'Protimagie'][type] ?? '')),
+        entry.append(node('span', sys(670 + type, ['Útok', 'Ochrana', 'Protimagie'][type] ?? '')),
           node('span', sys(673, '%d%% (%u hodin)', strength, strength).replace(/%%/g, '%')));
         spells.append(entry);
       }

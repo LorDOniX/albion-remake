@@ -198,7 +198,7 @@ export async function inputStringWindow(host: HTMLElement, text: string, initial
   input.autocomplete = 'off';
   input.setAttribute('aria-label', text);
   input.addEventListener('keydown', event => {
-    if (event.key === 'Enter') { event.preventDefault(); popup.close(input.value.trim() ? 'ok' : ''); }
+    if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); popup.close(input.value.trim() ? 'ok' : ''); }
   });
   popup.append(node('p', text, 'dos-input-text'), input);
   popup.oncontextmenu = event => { event.preventDefault(); popup.close(); };

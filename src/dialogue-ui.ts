@@ -87,8 +87,8 @@ export class DialogueScreen {
     this.root.remove();
   }
 
-  /** The partner's words; a text longer than the window goes on page by page with a click. With choices the
-   *  multiple-choice window opens over the last page, otherwise a click goes on. */
+  /** The partner's words; a text longer than the window goes on page by page with a click. If the text would be
+   *  covered by the multiple-choice window (DIALOGUE.C Wait_4_user), waits for a click first so nothing is hidden. */
   async present(speech: Speech, choices: DialogueChoice[]): Promise<string> {
     // Choices without new words leave the partner's last words in the window, as the original does.
     const said = speech.spans.some(span => span.text.trim());
@@ -103,7 +103,7 @@ export class DialogueScreen {
       this.nextPage();
     }
     if (!choices.length) return this.waitForClick();
-    return this.choose(choices);
+    return this.choose(choices, said);
   }
 
   /** A party member (or another NPC) cuts in: a window over the top of the screen with the speaker's portrait, the
@@ -164,14 +164,32 @@ export class DialogueScreen {
   }
 
   /** DIALOGUE.C MC window: entries one under another, the window as high as they need. */
-  private choose(choices: DialogueChoice[]) {
+  private async choose(choices: DialogueChoice[], waitIfOverlaps = false) {
     const mc = node('div', 'dos-dialogue-choices');
     mc.style.left = `calc(${(360 - MC_WIDTH) / 2} * var(--dos-px))`;
     mc.style.width = `calc(${MC_WIDTH} * var(--dos-px))`;
     // The entries scroll inside the frame, whose corner knobs stick out of it.
     const list = node('div', 'dos-dialogue-choice-list');
     list.setAttribute('role', 'menu');
+    const buttons = choices.map(({ value, label, gap }) => {
+      const entry = node('button', 'dos-dialogue-choice', label);
+      entry.toggleAttribute('data-gap', Boolean(gap));
+      // DIALOGUE.C Draw_MC_entry: NORMAL_MC_ENTRY_TYPE (answer:*) uses GOLD_TEXT, FAQ/DEFAULT use SILVER_TEXT.
+      if (value.startsWith('answer:')) entry.dataset.kind = 'answer';
+      entry.type = 'button';
+      entry.setAttribute('role', 'menuitem');
+      return entry;
+    });
+    list.append(...buttons);
     mc.append(list);
+    if (waitIfOverlaps) {
+      mc.style.visibility = 'hidden';
+      this.root.append(mc);
+      const overlaps = this.text.getBoundingClientRect().bottom > mc.getBoundingClientRect().top - 2;
+      mc.remove();
+      mc.style.visibility = '';
+      if (overlaps) await this.waitForClick();
+    }
     this.root.append(mc);
     return new Promise<string>(resolve => {
       const finish = (value: string) => {
@@ -179,16 +197,7 @@ export class DialogueScreen {
         mc.remove();
         resolve(value);
       };
-      const buttons = choices.map(({ value, label, gap }) => {
-        const entry = node('button', 'dos-dialogue-choice', label);
-        entry.toggleAttribute('data-gap', Boolean(gap));
-        // DIALOGUE.C Draw_MC_entry: NORMAL_MC_ENTRY_TYPE (answer:*) uses GOLD_TEXT, FAQ/DEFAULT use SILVER_TEXT.
-        if (value.startsWith('answer:')) entry.dataset.kind = 'answer';
-        entry.type = 'button';
-        entry.setAttribute('role', 'menuitem');
-        entry.onclick = () => finish(value);
-        return entry;
-      });
+      buttons.forEach((entry, index) => { entry.onclick = () => finish(choices[index].value); });
       const keys = (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           event.preventDefault();
@@ -204,7 +213,6 @@ export class DialogueScreen {
         }
       };
       window.addEventListener('keydown', keys, true);
-      list.append(...buttons);
       buttons[0]?.focus({ preventScroll: true });
     });
   }

@@ -265,7 +265,7 @@ export async function openAutomap(canvas: HTMLCanvasElement, closeButton: HTMLBu
   let bgCol0 = Number.NaN, bgRow0 = Number.NaN;
   const updateBg = (col0: number, row0: number, needCols: number, needRows: number) => {
     if (!upscaler || !bgRaw || !bgHd) return;
-    if (needCols > bgCols || needRows > bgRows || !bgRaw.width) {
+    if (needCols > bgCols || needRows > bgRows || bgRaw.width !== bgCols * TILE || bgRaw.height !== bgRows * TILE) {
       bgCols = Math.max(bgCols, needCols);
       bgRows = Math.max(bgRows, needRows);
       bgRaw.width = bgCols * TILE;

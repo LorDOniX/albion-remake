@@ -60,13 +60,22 @@ export function contextMenu(x: number, y: number, title: string, items: (MenuIte
   // Outside an open modal dialog the menu would be inert, so it lives inside the topmost one.
   const host = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
   if (menu.parentElement !== host) host.append(menu);
+  menu.style.left = '0px';
+  menu.style.top = '0px';
   menu.hidden = false;
   menu.showPopover?.();
-  const { width, height } = menu.getBoundingClientRect();
-  // Do_centered_PUM: the menu's middle on the given point.
-  if (center) { x -= width / 2; y -= height / 2; }
-  menu.style.left = `${Math.max(4, Math.min(x, innerWidth - width - 4))}px`;
-  menu.style.top = `${Math.max(4, Math.min(y, innerHeight - height - 4))}px`;
+  const pad = dos ? 10 : 4;
+  const clamp = (px: number, py: number) => {
+    const { width, height } = menu.getBoundingClientRect();
+    const maxW = document.documentElement.clientWidth || innerWidth;
+    const maxH = document.documentElement.clientHeight || innerHeight;
+    const left = Math.max(pad, Math.min(center ? px - width / 2 : px, maxW - width - pad));
+    const top = Math.max(pad, Math.min(center ? py - height / 2 : py, maxH - height - pad));
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  };
+  clamp(x, y);
+  clamp(x, y);
   const previous = document.activeElement as HTMLElement | null;
   const openedAt = performance.now();
   return new Promise<string | undefined>(resolve => {

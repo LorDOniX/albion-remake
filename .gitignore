@@ -16,7 +16,9 @@ hd-ai/
 # original game assets and private deployment files (not part of the repository)
 music/
 videos/
-fonts/
+fonts/*
+!fonts/albion-dos.ttf
+!fonts/albion-dos-mono.ttf
 tests/fixtures/dos-saves/
 server.htaccess
 build-data/

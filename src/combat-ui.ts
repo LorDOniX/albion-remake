@@ -13,6 +13,7 @@ import { castStrength, COMBAT_AREA } from './magic.ts';
 import { options } from './options.ts';
 import type { GameState } from './state.ts';
 import { closeContextMenu, contextMenu, type MenuItem } from './ui.ts';
+import { capitalizeCzech } from './dialogue.ts';
 import { tr } from './lang.ts';
 
 const NIGHT_BACKGROUNDS: Record<number, number> = { 3: 17, 12: 18, 14: 13, 15: 19 };
@@ -658,7 +659,7 @@ export async function playCombat(source: Installation, combat: Combat, backdrop:
   ]);
   // TACTICAL.C Tactical_square_PUMEs and their blocked messages: the system texts of the square menu.
   const texts = new Map(await Promise.all([1, 2, 3, 198, 199, 200, 488, 541, 544, 545, 696, 697, 746, 755].map(async id =>
-    [id, ((await source.systemText(id).catch(() => undefined)) ?? '').replace(/\{[^}]*\}/g, '').trim()] as const)));
+    [id, capitalizeCzech(((await source.systemText(id).catch(() => undefined)) ?? '').replace(/\{[^}]*\}/g, '').trim())] as const)));
   const text = (id: number, fallback: string) => texts.get(id) || fallback;
   const view = new Battlefield(backArt, palette ? await monsterSprites(source, combat, palette) : new Map(), effects, spellGraphics);
   view.sound = sound;
@@ -954,7 +955,7 @@ export async function playCombat(source: Installation, combat: Combat, backdrop:
         if (actor) {
           items.push(
             { value: 'wait', label: text(746, 'Nicnedělání') },
-            { value: 'attack', label: text(1, 'útok'), blocked: hasTargets(attack, actor) ? undefined : tr('Žádný nepřítel v dosahu.', 'No enemy in range.') },
+            { value: 'attack', label: text(1, 'Útok'), blocked: hasTargets(attack, actor) ? undefined : tr('Žádný nepřítel v dosahu.', 'No enemy in range.') },
             { value: 'move', label: text(2, 'Pohyb'), blocked: hasTargets('move', actor) ? undefined : tr('Postava se nemůže přesunout.', 'This character cannot move.') },
           );
           if (combat.showsSpellCommand(actor)) items.push({ value: 'cast', label: text(3, 'Použít magii'),

@@ -3,6 +3,7 @@ import { GameAudio } from './audio.ts';
 import { link, node, playFrames, search, searchKey, select } from './catalog-ui.ts';
 import { COMBAT_PALETTES, MAGIC_BURST_DELAY, MAGIC_BURST_MS, MAGIC_SOUND, paintMagicBurst } from './combat-art.ts';
 import { combatSpellEffect, combatSpellTarget, scaledSpellDamage } from './combat.ts';
+import { capitalizeCzech } from './dialogue.ts';
 import { settings } from './game-settings.ts';
 import { castStrength, COMBAT_AREA, fieldSpellEffect, magicTalentToStrength, spellClass, type SpellData } from './magic.ts';
 import { CONDITIONS, readFighter } from './party.ts';
@@ -82,12 +83,13 @@ function targetLabel(spell: SpellData) {
 export async function showSpells(source: Installation, container: HTMLElement, signal: AbortSignal) {
   const audio = new GameAudio();
   audio.setInstallation(source);
-  const [spells, casters, backdrop] = await Promise.all([
+  const [rawSpells, casters, backdrop] = await Promise.all([
     source.spellsList(),
     Promise.all(schools.map(school => school.caster ? readFighter(source, school.caster, false).then(({ character }) => character.stats).catch(() => undefined) : undefined)),
     Promise.all([source.palette(COMBAT_PALETTES[0]), source.entry('COMBACK', 1)])
       .then(([palette, bytes]) => imageCanvas(indexedImage(bytes, 360, 192, 1, false, 'Bojové pozadí'), palette)).catch(() => undefined),
   ]);
+  const spells = rawSpells.map(spell => ({ ...spell, name: capitalizeCzech(spell.name) }));
   if (signal.aborted) return 0;
   const initialPower = (spell: SpellData) => {
     const stats = casters[spellClass(spell.id)];

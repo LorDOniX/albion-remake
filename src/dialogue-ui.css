@@ -72,12 +72,10 @@
 }
 .dos-dialogue-interjection .dos-dialogue-text { flex: 1; }
 /* The multiple-choice window: stone, gold frame, one entry per line; story answers in gold (GOLD_TEXT),
- * FAQ/default entries below the gap in silver (SILVER_TEXT), matching DIALOGUE.C Draw_MC_entry. DIALOGUE.C stands it
- * on Panel_Y, so its top moved with the number of entries; the port keeps the top at y 88 (where Joe's six entries
- * with their empty line start in the DOS game, about y 93) and lets it grow down to 3 pixels above the panel, a longer
- * list scrolls. */
+ * FAQ/default entries below the gap in silver (SILVER_TEXT), matching DIALOGUE.C Draw_MC_entry. Stands 3 px above
+ * Panel_Y (y 189) as in DIALOGUE.C so short/medium partner speech stays clear above it; longer lists scroll. */
 .dos-dialogue-choices {
-  top: calc(88 * var(--dos-px)); display: flex; max-height: calc((192 - 3 - 88) * var(--dos-px));
+  bottom: calc(3 * var(--dos-px)); top: auto; display: flex; max-height: calc((192 - 3 - 54) * var(--dos-px));
   padding: calc(4 * var(--dos-px)) calc(5 * var(--dos-px));
   background: var(--dialogue-stone); background-size: auto, calc(360 * var(--dos-px)) auto;
 }
