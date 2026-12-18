@@ -1,215 +1,158 @@
-# Albion
+# Albion Web
 
-Port hry Albion do prohlížeče v TypeScriptu a Three.js. Načítá mapy, texty a grafiku z české nebo anglické instalace, mezi kterými se dá přepínat (viz [Jazyk](#jazyk)).
+**English** | [Čeština](README.cs.md)
 
-[Chování hry](docs/ALBION-CHOVANI-HRY.md) je závazná specifikace pravidel. [Pokrytí kampaně](docs/ALBION-POKRYTI-KAMPANE.md) uvádí průchod po kapitolách a rozsah ověření.
+A browser-based TypeScript & WebGL 2 (Three.js) port of Blue Byte's 1995 sci-fi/fantasy RPG **Albion**. It loads maps, graphics, sound effects, music, dialogues, and scripts directly from your own English or Czech DOS installation of Albion (`XLDLIBS` / `DRIVERS`).
 
-## Data hry a autorská práva
+---
 
-Repozitář obsahuje kód portu, nástroje, dokumentaci a konfigurační/textové JSON soubory (`game-settings/`, `game-texts/`) pod licencí [MIT](LICENSE). Hra Albion a její originální binární data (grafika, mapy, hudba, videa, fonty) jsou majetkem jejich vlastníků (Blue Byte / Ubisoft) a nejsou součástí tohoto repozitáře. Ke spuštění je potřeba vlastní legální kopie hry (např. z GOG.com). Mimo git (v `.gitignore`) zůstávají:
+## Highlights
 
-| Složka | Obsah | Jak vznikne |
+- **Full campaign engine (v1.38 fidelity):** 2D top-down exploration, 3D first-person raycasted/textured dungeons with original palette shade tables, day/night & palette cycling, NPC schedules/chasing/sounds, event interpreter, dialogues, merchants, trainers, healers, locks, traps, and tactical turn-based combat — verified end-to-end against `MAIN.EXE` v1.38 and original game scripts.
+- **HD Mode & AI Portrait Remasters:**
+  - Generate a full 4× HD texture pack (`hd/`) from your game files using `node tools/export-hd.mjs` (xBR / Hybrid 62/38 upscaling, or ESRGAN + waifu2x via `tools/ai/albion_hires.py`).
+  - Includes **24 hand-curated AI-remastered portraits** (`hd/portraits/` — all 9 playable party members + 15 key story NPCs), with a live **HD portrait style** switcher (*AI Remaster* / *Hybrid 62/38* / *Original pixel art*).
+  - Optional HD 3D automap with zoom and custom right-click notes.
+- **Built-in OPL2 / AdLib FM Music & Jukebox:** Plays original `SONGS*.XLD` + `WAVELIB*.XLD` directly in the browser using an OPL2 FM synthesizer (`DRIVERS/ALBISND.OPL`) with optional Sound Blaster 16 filter, WAV export (`/public/jukebox.html`), or custom MP3 tracks in `music/`.
+- **Modern Quality of Life (all optional):**
+  - Quick Save (`F6`), Quick Load (`F7`), Auto-Save, JSON save backup, and **bidirectional DOS save import & export** (`SAVES/SAVE.0xx`, v1.38).
+  - Optional 3D Mouse-Look (Pointer Lock), combat shortcuts (`R` repeat orders, auto-round, 4× turbo), Gamepad API, touch controls, and PWA offline support.
+  - Built-in **English / Czech** interface (auto-detected from browser language, switchable in-game or via `?lang=en` / `?lang=cs`).
+- **Companion Browser Tools (`public/`):** XLD archive inspector, interactive 2D/3D map browser with event viewer, story walkthrough, monster/item/spell catalogs, and OPL2 Jukebox.
+
+---
+
+## Game Data & Copyright
+
+This repository contains the port engine, tools, documentation, and editable JSON rule/text definitions under the [MIT License](LICENSE).
+
+**Albion** and all original binary assets (graphics, maps, sound effects, music, videos, fonts) belong to their respective copyright holders (Blue Byte / Ubisoft) and are **not included** in this repository. You need your own legal copy of Albion (e.g., from [GOG.com](https://www.gog.com/en/game/albion)).
+
+Ignored local folders (`.gitignore`):
+
+| Folder | Contents | How to obtain |
 | --- | --- | --- |
-| `original-game-czech-language/` | instalace hry (`XLDLIBS`, `DRIVERS`) | vlastní kopie hry |
-| `game-en/` | anglická instalace hry (`XLDLIBS`, `DRIVERS`) | vlastní kopie anglické verze |
-| `original-source-code/` | původní zdrojové kódy (jen pro studium / stavbu fontů) | [jhorneman/albion](https://github.com/jhorneman/albion) |
-| `fonts/` | fonty hry pro prohlížeč (`albion-dos.ttf`, `albion-dos-mono.ttf`) | `python3 tools/build-inventory-font.py` (potřebuje `XLDLIBS/FONTS0.XLD` a `FONT.C` z původních zdrojů) |
-| `music/` | volitelné nahrávky písní (`<číslo>.mp3`) | převod hudby z vlastní instalace (jinak běží vestavěná OPL2 FM syntéza) |
-| `videos/` | volitelná videa (`intro.mp4`, `ending.mp4`) | `npm run convert-videos` (vyžaduje `ffmpeg` a `VIDEO/*.SMK` z vlastní instalace) |
-| `hd/` | HD balíček textur a portrétů | [HD textury](#hd-textury) |
-| `tests/fixtures/dos-saves/` | uložené pozice z DOS verze pro test importu | vlastní pozice z `SAVES/` |
+| `game-en/` | English Albion installation (`XLDLIBS`, `DRIVERS`) | Your own English copy (e.g., GOG) |
+| `original-game-czech-language/` | Czech Albion installation (`XLDLIBS`, `DRIVERS`) | Your own Czech copy |
+| `hd/*` (except `hd/portraits/`) | Generated HD texture atlas pack | `node tools/export-hd.mjs` |
+| `videos/` | Optional `intro.mp4`, `ending.mp4`, `credits.mp4` | `npm run convert-videos` (needs `ffmpeg` + `VIDEO/*.SMK`) |
+| `music/` | Optional pre-recorded `<id>.mp3` tracks | Optional override over built-in OPL2 FM synth |
+| `fonts/` | Optional browser TTF fonts (`albion-dos.ttf`, `albion-dos-mono.ttf`) | `python3 tools/build-inventory-font.py` |
+| `tests/fixtures/dos-saves/` | Real DOS `SAVE.0xx` files for import test | Your own `SAVES/` |
 
-Bez fontů použije hra náhradní písmo. Hudbu umí přehrát přímo vestavěný OPL2/AdLib FM syntezátor ze souborů `SONGS*.XLD` + `DRIVERS/ALBISND.OPL` (případně lze přidat vlastní MP3 do `music/`). Testy, které čtou data hry nebo DOS pozice, se bez nich přeskočí.
+---
 
-## Spuštění
+## Quick Start
 
-Vyžaduje Node.js 20.19+ nebo 22.12+ a prohlížeč s WebGL 2 (2D i 3D mapy).
+Requires **Node.js 20.19+ or 22.12+** and a browser with **WebGL 2**.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Otevřete adresu vypsanou Vite, obvykle `http://127.0.0.1:5173/`. Vývojový server načte data hry automaticky ze složky `original-game-czech-language`. Anglickou verzi bere ze složky `game-en`. Jinou instalaci zvolíte proměnnou `ALBION_DATA=/cesta/k/albionu npm run dev`, anglickou proměnnou `ALBION_DATA_EN`. Bez vývojového serveru, např. v produkčním sestavení z `npm run build`, se na úvodní obrazovce objeví **Vybrat složku hry**. Prohlížeč čte vybrané soubory lokálně a soubory z `XLDLIBS` (asi 89 MB) si uloží do IndexedDB, takže při další návštěvě hra naběhne bez výběru. Uložená data lze smazat nebo nahradit jinou složkou v **Nastavení portu**, oddíl **Data hry**. Prohlížeč je může při nedostatku místa smazat, pokud trvalé úložiště nepovolí.
+Open the URL printed by Vite (usually `http://127.0.0.1:5173/`).
 
-Pomocné stránky ve složce `public/`: **/public/xld.html**, **/public/maps.html**, **/public/story.html**, **/public/monsters.html**, **/public/items.html**, **/public/spells.html** a **/public/jukebox.html** (OPL2 FM přehrávač s exportem do WAV) běží na stejném serveru. Jejich možnosti včetně parametrů testovacího spuštění popisuje [chování hry](docs/ALBION-CHOVANI-HRY.md#ulozeni).
+### Loading Your Game Files
 
-Složky s volitelnou hudbou a videi umístěte při vývoji do kořene projektu a u produkčního sestavení vedle výsledného souboru `index.html`. Názvy souborů uvádí [oddíl o zvuku a scénách](docs/ALBION-CHOVANI-HRY.md#rozhrani).
+1. **In the browser (easiest — works in both dev and static production builds):**
+   Click **Choose game folder** on the title screen and select your Albion installation folder (or `XLDLIBS/` directly; selecting the root installation folder also loads `DRIVERS/ALBISND.OPL` for OPL2 FM music). Files (~89 MB) are cached locally in IndexedDB for subsequent visits.
+2. **Automatically during development (`npm run dev`):**
+   - Put the English installation in `game-en/` (or pass `ALBION_DATA_EN=/path/to/albion npm run dev`).
+   - Put the Czech installation in `original-game-czech-language/` (or pass `ALBION_DATA=/path/to/albion npm run dev`).
 
-Fonty ze složky `fonts/` přibalí `npm run build` do `dist/assets/`. Když při sestavení chybí, hledá je sestavení za běhu ve složce `fonts/` vedle `index.html`.
-
-Produkční sestavení je statické. Obsah složky `dist/` (spolu s volitelnými složkami `music/`, `videos/` a `hd/`) stačí vystavit libovolným webovým serverem, např. `npx vite preview` nebo `python3 -m http.server`. Načíst ho přímo ze souboru (`file://`) nejde.
-
-Data hry může produkční sestavení dostat i ze serveru, pak se složka nevybírá. Zkopírujte instalaci Albionu (celou, její `XLDLIBS` nebo jen soubory z `XLDLIBS`) do složky `game-data/` vedle `index.html` a vytvořte seznam souborů:
+### Production Build
 
 ```sh
-cp -r original-game-czech-language/XLDLIBS dist/game-data/
-node tools/data-manifest.mjs dist/game-data
+npm run build
+npx vite preview
 ```
 
-Anglická verze má vlastní složku `game-data-en/`:
+The output in `dist/` is completely static and can be hosted on any web server (cannot be opened directly via `file://`). Optional folders (`hd/`, `videos/`, `music/`, `fonts/`) go next to `dist/index.html`.
+
+For a **private** self-hosted server where players don't need to pick a folder, you can place `XLDLIBS` (and `DRIVERS/ALBISND.OPL`) into `dist/game-data-en/` (English) or `dist/game-data/` (Czech) and generate a manifest:
 
 ```sh
-cp -r game-en/XLDLIBS dist/game-data-en/
 node tools/data-manifest.mjs dist/game-data-en
 ```
 
-Hra i pomocné stránky pak načtou data z `game-data/manifest.json`, v angličtině z `game-data-en/manifest.json`. `npm run build` složku `dist/` vyprázdní, data je tedy potřeba nakopírovat až po sestavení. Data hry jsou chráněná autorským právem, takže takové nasazení patří výhradně na soukromý server (chráněný přístupem). Pokud si pro svůj server vytvoříte lokální `server.htaccess` (v `.gitignore`), `npm run build` ho automaticky zkopíruje jako `dist/.htaccess`.
+*(Because original game files are copyrighted, never host `game-data*` publicly.)*
 
-## Jazyk
+---
 
-Hra se přepíná mezi češtinou a angličtinou tlačítkem **English** / **Čeština** na úvodní obrazovce nebo volbou **Jazyk** v **Nastavení portu**. Volba se pamatuje v prohlížeči (`localStorage`, klíč `albion-language`). Jazyk zvolí i parametr `?lang=en` nebo `?lang=cs` v adrese. Přepnutí stránku znovu načte, protože se s jazykem mění celá instalace:
+## Controls & Shortcuts
 
-- **Data hry:** čeština čte `original-game-czech-language` (vývojový server `/__albion`, produkčně `game-data/`), angličtina `game-en` (`/__albion-en`, produkčně `game-data-en/`). Složka vybraná v prohlížeči se ukládá pro každý jazyk zvlášť (IndexedDB `albion-data` a `albion-data-en`). Příběh, rozhovory, předměty a systémové texty jsou tedy v jazyce instalace.
-- **Texty portu:** vlastní texty portu (nabídky, nastavení, inventář, boj, hlášky) překládá `tr(česky, anglicky)` ze `src/lang.ts`, statické texty `index.html` atributy `data-en`. Pomocné stránky (`/public/*.html`) a ladicí diagnostika zůstávají česky.
-- **Texty z `game-texts`** patří k české instalaci, anglická verze čte texty přímo ze svých XLD.
-- **Uložené pozice** jsou společné: česká i anglická instalace patří do jedné rodiny (`EDITION_FAMILIES` v `src/saves.ts`), takže pozici uloženou v jednom jazyce lze nahrát ve druhém. Anglická data se od českých liší kromě textů jen v mapě 200 (jeden bajt) a 203 (několik bajtů událostí). Pozice uložená uprostřed události na mapě 203 proto nemusí v druhém jazyce přesně sedět.
-- **Videa** (`videos/`) jsou pro obě verze stejná.
+| Input | Action |
+| --- | --- |
+| `W` / `A` / `S` / `D` or Arrows | Move / turn (`Q`/`E` sidestep in 3D, hold `Shift` to run) |
+| Mouse click / Right-click | Interact / context action menu (`F` examine, `R` use, `T` talk, `U` use item) |
+| Middle-click | Toggle 3D Mouse-Look (Pointer Lock) |
+| `Tab` | 3D Automap (scroll / `+`/`-` zoom, right-click to add notes) |
+| `I` / `J` / `Esc` | Inventory (`1`–`3` tabs) / Journal / Main Menu |
+| `F6` / `F7` | Quick Save / Quick Load |
+| Combat: `R` / Space | Repeat last round's orders / start round |
+| `Ctrl+Shift+D` | Debug / Cheat console |
 
-## Podporovaná edice
+---
 
-Port je ověřený na české instalaci Albionu ve složce `original-game-czech-language`. Anglická verze (7/29/1996, `game-en`) se načítá přes [přepínač jazyka](#jazyk). České texty leží v souborech pro angličtinu (`XLDLIBS/ENGLISH`) a písmena s diakritikou jsou přímo ve fontech hry. Hra potřebuje celou složku `XLDLIBS` (vybrat lze kořen instalace nebo přímo `XLDLIBS`). Videa ze složky `VIDEO` se do MP4 převádějí zvlášť.
+## HD Textures & AI Portraits
 
-Jiné jazykové verze nebo vydání se nejspíš načtou taky, protože formáty archivů jsou stejné. Rozložení textů, data kampaně a nastavení v `game-settings` ale odpovídají české instalaci a na jiných verzích ověřené nejsou.
-
-Uložené hry patří ke konkrétní instalaci. Hra ji pozná podle otisku SHA-256 souborů `MAPDATA1–3.XLD`, `ITEMLIST.DAT`, `ITEMNAME.DAT`, `ENGLISH/MAPTEXT1.XLD` a `INITIAL/CHESTDT1.XLD`. Pro ověřenou českou instalaci je to `07fb120e…62ecb1`, pro anglickou `3543e546…cc029a`. Pozice uložené s jinými daty jsou v seznamu zablokované s poznámkou „jiná instalace nebo verze“. Import DOS pozic (`SAVES/SAVE.0xx`) podporuje formát verze 1.38.
-
-## Známé rozdíly proti DOS verzi
-
-Pravidla hry vycházejí z původních zdrojů (`original-game-czech-language/src`, `original-source-code`). Kde se zdroje od vydané hry liší, platí vydaná hra. Úmyslné a známé rozdíly:
-
-- **Obraz:** Hra se vykresluje přes WebGL v rozlišení okna prohlížeče.
-  - V původním vzhledu 3D stínuje přes stínovací tabulky palety a průhledné stěny počítá přesně jako DOS. Perspektiva, vyhlazení a přechody scén jsou ale aproximace.
-  - HD vzhled (balíček `hd/`, jinak zvětšení 2xBR za běhu) míchá barvy plynule místo výběru nejbližší barvy palety.
-- **Rozhraní:** Okno voleb v rozhovoru má pevný horní okraj na řádku 88. Originál ho stavěl na horní hranu panelu, takže při změně počtu voleb poskakovalo.
-- **Ukládání:**
-  - Pozice se ukládají do IndexedDB prohlížeče (včetně rychlého uložení `F6` / načtení `F7`, automatického ukládání a zálohy do JSON), ne přímo do `SAVES/`.
-  - Nová pozice má předvyplněný název podle kapitoly a dne. Okno **Obnovit hru** ukazuje na druhém řádku úsek kampaně.
-  - Podporován je obousměrný přenos s DOS verzí 1.38 (import i export `SAVE.0xx`).
-- **Hudba a videa:** hudbu přehrává vestavěný OPL2/AdLib FM syntezátor přímo z `SONGS*.XLD` (s volitelnými MP3 v `music/`). Videa (`videos/*.mp4`) jsou volitelná a lze je převést z vlastních `VIDEO/*.SMK` skriptem `npm run convert-videos`.
-- **Testovací relace** (`?map=…`, referenční mapy v režimu ladění) dávají každému členovi družiny aspoň 100 zl. Běžná nová hra začíná jako v DOSu.
-- **Neobsluhované nebo neověřené:**
-  - Nastupování na dopravní prostředek ovládaný hráčem.
-  - Část vizuálních sekvencí kouzel, které používají obecné bojové efekty.
-  - Vyvážení při běžném hraní a alternativní větve kampaně (průchod v testech používá u vybraných bojů zesílenou družinu).
-
-  Podrobnosti jsou v tabulce [Známé meze](docs/ALBION-CHOVANI-HRY.md#meze) a v [pokrytí kampaně](docs/ALBION-POKRYTI-KAMPANE.md).
-
-## Nastavení hry
-
-Číselná pravidla a herní data jsou ve složce [game-settings](game-settings/README.md). Patří k nim úrovně, statistiky postav a monster, kouzla, lektvary, předměty, boj, odpočinek, ceny a profily obtížnosti. JSON obsahuje aktuální hodnoty původní hry a hra je čte místo konstant v kódu a hodnot z datových souborů.
-
-## Texty hry
-
-Texty rozhraní, slova rozhovorů, názvy předmětů, texty map a rozhovory jsou ve složce [game-texts](game-texts/README.md). Hra je čte místo textů z instalace, pokud byly vytvořené ze stejné instalace. Původní stav obnoví `node tools/export-game-texts.mjs`.
-
-## HD textury
-
-HD balíček se vytváří z vlastní instalace hry a do repozitáře nepatří (složka `hd/` je v `.gitignore`):
+Generate the 4× HD texture pack from your own installation:
 
 ```sh
-node tools/export-hd.mjs [--scale 2|3|4] [--format webp|png] [--quality 1-100] [--nearest skupiny|none] [cesta/k/XLDLIBS]
+node tools/export-hd.mjs [--scale 2|3|4] [--format webp|png] [--quality 1-100] path/to/XLDLIBS
 ```
 
-Nástroj zvětší algoritmem xBR tyto části grafiky:
-- 3D podlahy, stěny, objekty (včetně NPC) a panorama oblohy,
-- 2D dlaždice: každá se zvětšuje se sousedy, kteří vedle ní na všech mapách leží nejčastěji (zvlášť pro každou z osmi stran), aby navazovala na okolí. AI vidí okolí tak, jak ho vidí hráč: spodní dlaždice s překryvy nad nimi a pod překryvnou dlaždicí spodní dlaždici, na které nejčastěji leží. Obě vrstvy pak mají stejné stínování. Na mapě pak hra v pásu 2,5 původního pixelu u každé hrany srovná barvy se sousední dlaždicí, takže ani AI zvětšení nevytváří síť švů. Ostré hrany nakreslené v originále zůstanou,
-- postavy družiny a NPC,
-- portréty, ikony předmětů, postavy v inventáři a kamenné pozadí oken.
-- celoobrazovkové obrázky (hlavní menu, tábor, truhly, dveře, obrázky ve skriptech),
-- boj: monstra, grafika kouzel, taktické ikony a bojová pozadí. Bojiště se v HD kreslí ve čtyřnásobném rozlišení.
+- Uses **xBR** for environments/UI, **nearest + xBR silhouette** for crisp sprites/monsters (`--nearest`), and **Hybrid 62/38** for items and portraits (preserving crisp facial features without smearing).
+- The repository already includes **24 AI-remastered portraits** in `hd/portraits/` (all 9 party members + 15 major NPCs). To remaster additional NPC portraits with your own Gemini API key:
+  ```sh
+  GEMINI_API_KEY=... node tools/ai/remaster-portraits.mjs --data path/to/XLDLIBS
+  ```
+- Optional ESRGAN + waifu2x pipeline (`AlbionHiRes` style): see `tools/ai/albion_hires.py` and [README.cs.md](README.cs.md#zvětšení-umělou-inteligencí).
+- Enable HD mode in **Port Settings → HD textures** or via `?hd=1`.
 
-Výjimkou jsou postavy družiny, NPC a monstra (skupiny `figures` a `monsters`). Zůstávají pixelové: barvy se zvětší nejbližším pixelem a xBR vyhladí jen obrys. Jejich tváře mají jen pár pixelů a xBR i AI je rozmazávaly. Jiné skupiny nastaví `--nearest figures,monsters,…` a `--nearest none` vrátí xBR nebo AI pro všechny.
+---
 
-Výsledek uloží do stránek WebP nebo PNG (po labyrintech, po 2D tilesetech a postavy zvlášť) a do souboru `hd/pack.json`, kde je u každého obrázku poloha a velikost snímků. Při 4× zvětšení trvá export asi minutu a půl. Stránky jsou ve výchozím stavu WebP: barvy ztrátově (`--quality`, výchozí 90, 100 = bezztrátově) a kanál průhlednosti bezztrátově, jen u stránek, kde nějaký snímek průhlednost má. Kolem každého snímku je na WebP stránce okraj 8 px z jeho krajních pixelů, aby ztrátová komprese nemíchala barvy sousedních snímků do okrajů. WebP potřebuje balíček `sharp` (`npm install -D sharp`). Bez něj, nebo s `--format png`, vzniknou PNG stránky (zhruba 380 MB). Stránky mají v názvu označení sestavení, takže hra spuštěná se starším `pack.json` nenačte stránky z nového exportu (obrázky pak zůstanou původní, dokud stránku neobnovíte). V HD režimu se velký portrét v inventáři zobrazí jako HD obrázek místo původního stínovaného zvětšení.
+## Companion Pages & Tools
 
-Animace FLIC a filmové scény se v HD zvětšují za běhu na grafické kartě shaderem 2xBR (dvakrát, tedy 4×). Do balíčku se nevejdou, protože by šlo o gigabajty snímků. Stejně se za běhu zvětšuje drobná grafika rozhraní, kterou hra nemá v archivech, ale v kódu (`GRAPHICS.C`): kurzory, symboly zranění, léčení a nemoci na portrétech v HUD, symboly v rozích 3D okna, symbol myši u textových oken a kompas, oko a hodiny speciálních předmětů. Průhlednost se zvětšuje zvlášť jako maska, takže i okraje jsou vyhlazené.
+Available on the same dev/preview server:
 
-HD režim zapne parametr `?hd=1` nebo volba **HD textury** v nastavení portu. Přepnout jde i za běhu. 2D mapy se v HD vykreslují v plném rozlišení obrazovky. Hra HD obrázky přebarvuje podle aktuální palety podle původních pixelů, takže den a noc, tmavé mapy i cyklování barev fungují jako v originálu.
+- `/public/jukebox.html` — OPL2/AdLib FM & WAVELIB music player with `.wav` export
+- `/public/maps.html` — 2D/3D map viewer with event/NPC overlays, PNG export, and practice combat
+- `/public/xld.html` — XLD archive inspector with image/hex preview and PNG export
+- `/public/monsters.html`, `/public/items.html`, `/public/spells.html` — Game data catalogs
+- `/public/story.html` — Campaign chapter walkthrough & map links
 
-U produkčního sestavení patří složka `hd/` vedle `index.html`.
-
-### Zvětšení umělou inteligencí
-
-Místo xBR lze použít AI zvětšovač. Postup [AlbionHiRes](https://github.com/IS4Code/AlbionHiRes) (ESRGAN s modelem `deviantPixelHD_250000.pth`, odšumění waifu2x a vrácení barev originálu) dělá skript `tools/ai/albion_hires.py`:
+Convert original Smacker videos (`VIDEO/*.SMK`) to MP4 (requires `ffmpeg`):
 
 ```sh
-bash tools/ai/setup.sh            # jednou: .venv-ai (PyTorch s CUDA, spandrel), nunif (waifu2x) v .ai-tools, sharp
-node tools/export-hd.mjs --ai-input
-.venv-ai/bin/python tools/ai/albion_hires.py --import
+npm run convert-videos -- path/to/VIDEO
 ```
 
-Skript postupně:
-1. **ESRGAN:** zvětší `hd-ai/input` modelem z kořene repozitáře, výchozí je `deviantPixelHD_250000.pth`. Jiný model se zadá přes `--model`, spandrel načte i další modely z OpenModelDB. Na grafické kartě běží v FP16, velké obrázky zpracovává po částech (`--tile`).
-2. **waifu2x:** odšumí výsledek. Použije nunif (PyTorch verzi waifu2x), CUnet art a úroveň šumu 1 jako waifu2x-caffe. Úroveň se mění přes `--noise-level`, odšumění se vypne přes `--denoise none`.
-3. **Barvy:** výsledku ponechá jas a barvu vezme z originálu zvětšeného na stejnou velikost. Tím vrátí barvy, které ESRGAN posune. AlbionHiRes to dělá v ImageMagick, `--no-colorize` krok vypne.
-4. **Uložení:** zapíše `hd-ai/output` a s `--import` rovnou spustí `tools/import-hd.mjs`.
+---
 
-Další volby:
-- **`--groups`:** zpracuje jen vybrané skupiny, například `--groups pictures,monsters,map2d`.
-- **`--masks`:** zvětší modelem i masky průhlednosti. Bez této volby použije import xBR.
-- **Pokračování:** hotové snímky z `hd-ai/output` se přeskakují, takže přerušený běh pokračuje tam, kde skončil. Znovu je zpracuje `--force`.
-- **Opakovaný export:** `export-hd.mjs --ai-input` nemaže `output`.
-
-Licence modelu deviantPixelHD dovoluje jen nekomerční použití. Model je v `.gitignore`.
-
-Jiný nástroj (Real-ESRGAN, chaiNNer…) jde použít ručně:
+## Tests
 
 ```sh
-node tools/export-hd.mjs --ai-input [složka, výchozí hd-ai] [cesta/k/XLDLIBS]
-# AI zvětší hd-ai/input → hd-ai/output (stejná jména souborů, PNG, u všech stejný celý násobek)
-# volitelně i masky: hd-ai/input-masks → hd-ai/output-masks
-node tools/import-hd.mjs [--format webp|png] [--quality 1-100] [--nearest skupiny|none] [složka]
+npm test
 ```
 
-Co obsahuje vstup pro AI:
-- **`hd-ai/input/`:** každý snímek v původním rozlišení jako samostatné PNG bez průhlednosti. Jméno začíná skupinou (`map2d3-…`, `pictures-…`, `monsters-…`), takže jde snadno zvětšit jen část.
-- **Kontext:** 2D dlaždice mají kolem sebe sousedy z mapy, obloha a opakující se 3D podlahy a stěny mají přesah z opačné strany.
-- **Průhledná místa** jsou vyplněná barvou nejbližšího viditelného pixelu, aby AI kolem tvarů nevytvořila tmavý lem.
-- **Masky:** průhlednost je zvlášť jako maska v `hd-ai/input-masks/`.
-- **`manifest.json`** říká, kde v souboru leží vlastní obrázek.
+Tests that read original game data or DOS saves are skipped automatically if those folders are not present locally.
 
-Co udělá import:
-- **Oříznutí:** z výstupu AI vyřízne vlastní obrázky bez kontextu.
-- **Průhlednost:** vezme ji ze zvětšené masky. Když chybí, použije původní masku zvětšenou xBR.
-- **Chybějící snímky** doplní přes xBR, takže AI může zvětšit jen vybrané skupiny.
-- **Pixelové skupiny** (`--nearest`, výchozí `figures,monsters`) výstup AI vynechá a zvětší nejbližším pixelem s obrysem z xBR. AI je tedy nemusí zpracovávat (`albion_hires.py --groups` bez nich).
-- **Výsledek:** zapíše nový `hd/`. Hra AI výstup přebarvuje podle palety stejně jako xBR, takže by AI měla zachovat barvy originálu.
+---
 
-## Průchod
+## Documentation
 
-Po úvodním monologu v kajutě na Torontu můžete prozkoumat vybavení kajuty a vyjít na chodbu. Od startu jděte o jedno pole na východ, čtyři na sever a sedm na východ k automatickým dveřím. Pak pokračujte na sever.
+Detailed specifications and campaign notes (currently in Czech):
 
-Po odchodu z kajuty najděte **Joea Bernarda** ve východní dílně Toronta. Pohybuje se přibližně mezi souřadnicemi (195, 35) a (213, 38). Zeptejte se na bezpečnostní složky. Joe vám může prozradit kód ke vstupu na servisní palubu. Její první klávesnice je na severní stěně u (212, 5): stoupněte si na (212, 7), otočte se na sever a použijte **R**. V podpalubí otevírají některé dveře roboti přejíždějící přes nášlapné spínače. Za servisní palubou můžete prozkoumat místnost COM a vrátit se k Joeovi s výsledkem.
+- [README.cs.md](README.cs.md) — Full Czech README (HD pipeline, walkthroughs, edition fingerprints)
+- [docs/ALBION-CHOVANI-HRY.md](docs/ALBION-CHOVANI-HRY.md) — Game behavior specification
+- [docs/ALBION-POKRYTI-KAMPANE.md](docs/ALBION-POKRYTI-KAMPANE.md) — Campaign coverage by chapter
+- [docs/ALBION-PORT-ANALYZA.md](docs/ALBION-PORT-ANALYZA.md) — Binary formats & original engine analysis
+- [game-settings/README.md](game-settings/README.md) & [game-texts/README.md](game-texts/README.md) — Rule/difficulty overrides & text exports
 
-### Referenční mapy (režim ladění)
+---
 
-Na mapě **144 · Dveře a spínače** začínáte přímo před zavřenými dveřmi. Stiskněte **F** pro popis, **R** pro otevření a **W** pro průchod. Druhou mříž na (36, 6) ovládají tři spínače na (32, 6), (33, 6) a (34, 6). Použijte je ze sousedních polí z jihu. Trvalé změny dveří a stav spínačů se zachovají při přepínání map do nového importu nebo obnovení stránky.
+## License
 
-V nabídce **Mapa** vyberte **157 · Herní průchod**, klikněte do 3D pohledu a stiskněte **W**. První krok na dlaždici (8, 18) zobrazí původní českou zprávu. Východ na (4, 4) vede do mapy 156 na (41, 35). O krok zpět na (41, 36) je návrat do mapy 157.
-
-Na mapě **146 · Truhla s klíčem** použijte **R** a vezměte obsah. Přepněte na **145 · Zámek**, stiskněte **R**, zvolte **Otevřít zámek** a vyberte **klíč ke dveřím**. Klíč zůstane v batohu.
-
-Pro ověření přechodu mezi režimy vyberte **310 · Vězení Kenget** a jděte tři pole na sever. Vstoupíte do 3D podzemí na mapě 154. Pro návrat couvněte klávesou **S**.
-
-## Odlet z Toronta a cesta do Jirinaaru
-
-Na Torontu můžete přes pravé tlačítko a **Čekat** posunout herní čas. Od začátku hry po 12 hodinách zazní první výzva, po 14 hodinách přijde druhá s volbou **Ano, nahlásit.** nebo **Ne, ještě počkat.** Pokud zůstanete na lodi, výzva se po dalších dvou hodinách vrátí. Po potvrzení odletu pokračujte jednotlivými scénami, až dostanete zpět řízení na mapě 111. Tom už bude mít v družině Rainera.
-
-Na mapě 111 otevřete klávesou **R** dveře na (66, 42) z pole (66, 41). V chodbě potkáte Giriu. Projděte na (33, 40), kde začne audience u Sebai-li Wrinn. Pokud přijmete úkol, po dočtení rozhovoru dostanete klíč k východu na (74, 65). Při odmítnutí vás vyvedou do Jirinaaru jiným vchodem. [Přehled pokrytí kampaně](docs/ALBION-POKRYTI-KAMPANE.md) uvádí další kroky a varianty průchodu.
-
-## Družina v Belovenu
-
-1. V režimu ladění vyberte **261 · Beloveno: Siobhan**. Z výchozího bodu (7, 16) jděte na východ k (21, 16) a pak na jih k (21, 20). Stiskněte **T** směrem na jih a přijměte Siobhan. Na portrétu dvojklikem otevřete inventář nebo z kontextové nabídky zvolte Siobhan za vůdce.
-2. Dveře na (10, 5) otevřete klávesou **R** z východu. Schody u (4, 10) vedou do sklepa (262). Za dveřmi na (20, 7) je truhla s penězi na (30, 12); pro otevření se postavte na (31, 12) a otočte se na západ. Vraťte se po schodech a vyjděte z domu do města (283).
-3. V ulicích města můžete přes pravé tlačítko a **Čekat** posunout čas. Po 8:00 je otevřený Baggův obchod, vchod je na (11, 41). Uvnitř se postavte na (31, 9), otočte se na sever a použijte **T** přes pult. Nabídka **Co máte?** otevře obchod. Koupenou výbavu nasadíte v inventáři.
-4. Z obchodu se vrátíte do ulice přes pole (32, 16). Vchod do hostince je na (45, 28). Promluvte s hostinským na (8, 32) a zaplaťte za nocleh.
-
-## Ukázky taktického boje
-
-- Po čerstvém importu vyberte **200 · Divočina: Skrinni**. Tom začne s Drirrem a Sirou na (86, 153). Jeden krok na sever spustí střetnutí se dvěma Skrinny.
-- Pro příběhový souboj vyberte **122 · Stará budova Tvůrců: Argim**. Na výchozím místě (81, 11) nechte Toma jako vůdce, použijte **R** směrem na západ a potvrďte útok na stavbu. Vítězství otevře původní pokračování na mapě 164. Výběr mapy zachová již rozehranou družinu.
-
-[Pravidla taktického boje](docs/ALBION-CHOVANI-HRY.md#boj) popisují příkazy, cílení, průběh kola a kořist.
-
-[Technická analýza formátů a původního enginu](docs/ALBION-PORT-ANALYZA.md)
+Code, tools, and documentation are licensed under the [MIT License](LICENSE). Original Albion assets remain the property of their copyright holders.

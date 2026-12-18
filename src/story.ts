@@ -2,6 +2,7 @@ import './xld.css';
 import './story.css';
 import campaign from '../docs/ALBION-POKRYTI-KAMPANE.md?raw';
 import { Installation, type DataFile } from './assets.ts';
+import { tr, translatePage } from './lang.ts';
 import { knownDataFiles } from './stored-data.ts';
 import { readEventSet } from './events.ts';
 import { parseMap, type MapData } from './map.ts';
@@ -323,7 +324,7 @@ async function useSource(files: DataFile[] | File[], label: string) {
   exits = nextExits;
   entrances = nextEntrances;
   const segments = story.chapters.flatMap(chapter => chapter.segments);
-  status.textContent = `${label} · ${story.chapters.length} kapitol, ${segments.length} úseků, ${maps.size} map`;
+  status.textContent = `${label} · ${story.chapters.length} ${tr('kapitol', 'chapters')}, ${segments.length} ${tr('úseků', 'segments')}, ${maps.size} ${tr('map', 'maps')}`;
   const untouched = scrollY === linkedScroll;
   refreshDetails();
   // The map cards change the page height; keep a linked segment in view unless the reader has scrolled.
@@ -354,6 +355,7 @@ directory.addEventListener('change', () => {
   if (files.length) void useSource(files, 'Vybraná složka');
 });
 
+translatePage();
 // The content is built by script, so the browser could not scroll to the linked segment on its own.
 const scrollToHash = () => { if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); };
 render();
@@ -361,8 +363,8 @@ scrollToHash();
 const linkedScroll = scrollY;
 void knownDataFiles('../').then(known => {
   const files = known?.files;
-  if (files) return useSource(files, 'Místní instalace Albionu');
-  element('source').textContent = 'Bez dat hry: příběh je k dispozici, přechody a odkazy na hraní ne. Vyberte složku Albionu.';
+  if (files) return useSource(files, tr('Místní instalace Albionu', 'Local Albion installation'));
+  element('source').textContent = tr('Bez dat hry: příběh je k dispozici, přechody a odkazy na hraní ne. Vyberte složku Albionu.', 'Without game data: story notes are shown, map links and transitions are hidden. Choose your Albion folder.');
 }).catch(error => {
   element('source').textContent = error instanceof Error ? error.message : String(error);
 });

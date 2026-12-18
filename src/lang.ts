@@ -27,8 +27,9 @@ function initialLanguage(): Language {
     }
     const stored = localStorage.getItem(STORAGE_KEY);
     if (isLanguage(stored)) return stored;
-  } catch { /* No storage: Czech. */ }
-  return 'cs';
+  } catch { /* No storage: fall through to browser language. */ }
+  const browser = (typeof navigator !== 'undefined' ? (navigator.languages?.[0] ?? navigator.language) : '') || '';
+  return /^(cs|sk)\b/i.test(browser) ? 'cs' : 'en';
 }
 
 /** The language of this page load. */
@@ -62,6 +63,11 @@ function storageWorks() {
  */
 export function translatePage(root: ParentNode = document) {
   document.documentElement.lang = language;
+  const switcher = root.querySelector<HTMLButtonElement>('#lang-switch');
+  if (switcher && !switcher.dataset.bound) {
+    switcher.dataset.bound = '1';
+    switcher.addEventListener('click', () => switchLanguage(language === 'en' ? 'cs' : 'en'));
+  }
   if (language === 'cs') return;
   for (const element of root.querySelectorAll<HTMLElement>('[data-en]')) element.textContent = element.dataset.en!;
   // The page's own markup (<kbd>, <code>), not data.

@@ -5,45 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Průchod příběhem Albionu po mapách a kapitolách." />
   <meta name="theme-color" content="#171819" />
-  <title>Příběh · Albion</title>
+  <title data-en="Story · Albion">Příběh · Albion</title>
 </head>
 <body>
   <main class="story-page">
     <header class="header">
       <div>
-        <nav class="links">
-          <a class="back" href="../">← Zpět do hry</a>
-          <a class="back" href="maps.html">Mapy</a>
-          <a class="back" href="xld.html">Archivy XLD</a>
-         <a class="back" href="monsters.html">Monstra</a> <a class="back" href="items.html">Předměty</a> <a class="back" href="spells.html">Kouzla</a></nav>
-        <h1>Příběh</h1>
-        <p class="source" id="source" role="status">Hledám data Albionu…</p>
+        <nav class="links" aria-label="Stránky Albionu" data-en-aria-label="Albion pages">
+          <a class="back" href="../" data-en="← Back to game">← Zpět do hry</a>
+          <a class="back" href="maps.html" data-en="Maps">Mapy</a>
+          <a class="back" href="xld.html" data-en="XLD Archives">Archivy XLD</a>
+          <a class="back" href="monsters.html" data-en="Monsters">Monstra</a>
+          <a class="back" href="items.html" data-en="Items">Předměty</a>
+          <a class="back" href="spells.html" data-en="Spells">Kouzla</a>
+          <a class="back" href="jukebox.html" data-en="Music">Hudba</a>
+        </nav>
+        <h1 data-en="Story">Příběh</h1>
+        <p class="source" id="source" role="status" data-en="Looking for Albion data…">Hledám data Albionu…</p>
       </div>
       <div class="actions">
-        <div class="play-options" role="group" aria-label="Spuštění hry z příběhu">
-          <label class="check" title="Tmavé mapy jako za dne, ve 3D bez mlhy"><input type="checkbox" id="play-light" /> Hrát s plným světlem</label>
-          <label class="check" title="Panel s výběrem map, texturami a diagnostikou"><input type="checkbox" id="play-debug" /> Režim ladění</label>
+        <div class="play-options" role="group" aria-label="Spuštění hry z příběhu" data-en-aria-label="Launch game from story">
+          <label class="check" title="Tmavé mapy jako za dne, ve 3D bez mlhy" data-en-title="Dark maps lit as daytime, no 3D fog"><input type="checkbox" id="play-light" /> <span data-en="Play with full light">Hrát s plným světlem</span></label>
+          <label class="check" title="Panel s výběrem map, texturami a diagnostikou" data-en-title="Panel with map switcher, textures, and diagnostics"><input type="checkbox" id="play-debug" /> <span data-en="Debug mode">Režim ladění</span></label>
         </div>
-        <button type="button" id="choose-directory">Vybrat složku hry</button>
+        <button type="button" class="secondary" id="lang-switch" data-en="Čeština">English</button>
+        <button type="button" id="choose-directory" data-en="Choose game folder">Vybrat složku hry</button>
         <input type="file" id="directory" webkitdirectory multiple hidden />
       </div>
     </header>
     <div class="story-layout">
       <nav class="panel story-toc" aria-labelledby="toc-title">
         <div class="panel-head">
-          <h2 id="toc-title">Kapitoly</h2>
-          <label class="sr-only" for="story-filter">Hledat v příběhu</label>
-          <input type="search" id="story-filter" placeholder="Číslo mapy nebo text" />
+          <h2 id="toc-title" data-en="Chapters">Kapitoly</h2>
+          <label class="sr-only" for="story-filter" data-en="Search story">Hledat v příběhu</label>
+          <input type="search" id="story-filter" placeholder="Číslo mapy nebo text" data-en-placeholder="Map number or text" />
         </div>
         <ol class="toc" id="toc"></ol>
       </nav>
       <div class="story-content">
         <section class="panel story-intro">
           <p id="intro"></p>
-          <p class="meta">Text úseků pochází z <code>docs/ALBION-POKRYTI-KAMPANE.md</code>, kapitoly jsou rozdělení portu. Přechody mezi mapami se dopočítávají z dat hry. Odkaz na úsek (tlačítko <strong>#</strong>) jde poslat při hlášení chyby.</p>
+          <p class="meta" data-en-html="Segment notes come from &lt;code&gt;docs/ALBION-POKRYTI-KAMPANE.md&lt;/code&gt; (in Czech); chapters are grouped by the port. Transitions between maps are derived from game data. The segment link (&lt;strong&gt;#&lt;/strong&gt; button) can be shared when reporting issues.">Text úseků pochází z <code>docs/ALBION-POKRYTI-KAMPANE.md</code>, kapitoly jsou rozdělení portu. Přechody mezi mapami se dopočítávají z dat hry. Odkaz na úsek (tlačítko <strong>#</strong>) jde poslat při hlášení chyby.</p>
         </section>
         <div id="chapters"></div>
-        <p class="empty" id="story-empty" hidden>Hledání neodpovídá žádný úsek.</p>
+        <p class="empty" id="story-empty" hidden data-en="No segment matches the search.">Hledání neodpovídá žádný úsek.</p>
       </div>
     </div>
     <div class="coord-menu" id="coord-menu" role="menu" hidden></div>

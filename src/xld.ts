@@ -1,5 +1,6 @@
 import './xld.css';
 import { rgba, XldArchive, type DataFile } from './assets.ts';
+import { locale, tr, translatePage } from './lang.ts';
 import { knownDataFiles } from './stored-data.ts';
 import { formatText, readStringTable } from './events.ts';
 import { parseLabyrinth, parseMap } from './map.ts';
@@ -38,7 +39,7 @@ const MAX_PREVIEW_FRAMES = 2048;
 const MAX_PREVIEW_PIXELS = 8_000_000;
 const stored = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const store = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* ignore */ } };
-const numbers = new Intl.NumberFormat('cs');
+const numbers = new Intl.NumberFormat(locale);
 const sizeOf = (size: number) => `${numbers.format(size)} B`;
 const hex = (value: number, width = 2) => value.toString(16).toUpperCase().padStart(width, '0');
 const fileName = (path: string) => path.split('/').at(-1)!;
@@ -497,11 +498,12 @@ exportForm.addEventListener('submit', async event => {
   }
 });
 
+translatePage();
 void knownDataFiles('../').then(known => {
   const local = known?.files;
   if (sourceVersion) return;
-  if (local) loadFiles(local.map(file => ({ ...file, path: file.path.replace(/^XLDLIBS\//, '') })), 'Místní instalace Albionu');
-  else sourceStatus.textContent = 'Vyberte místní data Albionu.';
+  if (local) loadFiles(local.map(file => ({ ...file, path: file.path.replace(/^XLDLIBS\//, '') })), tr('Místní instalace Albionu', 'Local Albion installation'));
+  else sourceStatus.textContent = tr('Vyberte místní data Albionu.', 'Choose local Albion data.');
 }).catch(() => {
-  if (!sourceVersion) sourceStatus.textContent = 'Data ze serveru se nepodařilo načíst. Vyberte složku nebo soubory XLD.';
+  if (!sourceVersion) sourceStatus.textContent = tr('Data ze serveru se nepodařilo načíst. Vyberte složku nebo soubory XLD.', 'Could not load server data. Choose a folder or XLD files.');
 });

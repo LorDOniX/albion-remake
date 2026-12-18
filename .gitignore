@@ -6,7 +6,8 @@ original-source-code/
 game-data/
 game-data-en/
 __pycache__/
-hd/
+hd/*
+!hd/portraits/
 hd-ai/
 *.pth
 .venv-ai/

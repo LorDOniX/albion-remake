@@ -3,8 +3,11 @@ import './catalog.css';
 import './jukebox.css';
 import { Installation, type DataFile } from './assets.ts';
 import { COMBAT_SONG, GAME_OVER_SONG, mapSongs } from './audio.ts';
+import { tr, translatePage } from './lang.ts';
 import { knownDataFiles } from './stored-data.ts';
 import { parseWaveLib, parseXmi, XMI_TICKS_PER_SECOND, XmiPlayer, type SynthEngine } from './xmi-player.ts';
+
+translatePage();
 
 const status = document.querySelector<HTMLElement>('#source')!;
 const grid = document.querySelector<HTMLElement>('#tracks')!;
@@ -22,18 +25,18 @@ let activeTrack: number | undefined;
 let currentSource: Installation | undefined;
 
 const SONG_HINTS = new Map<number, string>([
-  [COMBAT_SONG, 'Boj (Combat)'],
-  [GAME_OVER_SONG, 'Konec hry (Game Over)'],
-  [1, 'Toronto / technické motivy'],
-  [2, 'Nakiridaani / vesnice'],
-  [3, 'Divočina / lesy'],
+  [COMBAT_SONG, tr('Boj (Combat)', 'Combat')],
+  [GAME_OVER_SONG, tr('Konec hry (Game Over)', 'Game Over')],
+  [1, tr('Toronto / technické motivy', 'Toronto / Sci-Fi themes')],
+  [2, tr('Nakiridaani / vesnice', 'Nakiridaani / Village')],
+  [3, tr('Divočina / lesy', 'Wilderness / Forests')],
   [4, 'Jirinaar'],
-  [17, 'Gratogel / město'],
-  [20, 'Podzemí / kobky'],
+  [17, tr('Gratogel / město', 'Gratogel / Town')],
+  [20, tr('Podzemí / kobky', 'Dungeons / Underground')],
   [24, 'Khamulon / Kenget Kamulos'],
   [38, 'Dji Cantos'],
-  [41, 'Umajo / podzemí'],
-  [45, 'Epilog / finále'],
+  [41, tr('Umajo / podzemí', 'Umajo / Underground')],
+  [45, tr('Epilog / finále', 'Epilogue / Finale')],
 ]);
 
 function formatDuration(seconds: number) {
@@ -49,7 +52,7 @@ function buildUsageLabels() {
   };
   for (let m = 1; m < 60; m++) {
     const [song, ambient] = mapSongs(m);
-    if (song) add(song, `Hudba #${m}`);
+    if (song) add(song, `${tr('Hudba', 'Music')} #${m}`);
     if (ambient) add(ambient, `Ambient #${m}`);
   }
   return roles;
@@ -77,7 +80,7 @@ function playTrack(id: number, label: string, detail: string) {
 stopBtn.addEventListener('click', () => {
   player.stopAll();
   activeTrack = undefined;
-  nowPlaying.textContent = 'Zastaveno';
+  nowPlaying.textContent = tr('Zastaveno', 'Stopped');
   nowDetail.textContent = '';
   updateActiveCards();
 });
@@ -100,7 +103,7 @@ exportBtn.addEventListener('click', async () => {
   const id = activeTrack;
   exportBtn.disabled = true;
   const oldLabel = exportBtn.textContent;
-  exportBtn.textContent = 'Renderuji WAV…';
+  exportBtn.textContent = tr('Renderuji WAV…', 'Rendering WAV…');
   try {
     const wav = await player.renderSongToWav(id);
     const blob = new Blob([wav.buffer as ArrayBuffer], { type: 'audio/wav' });
@@ -111,7 +114,7 @@ exportBtn.addEventListener('click', async () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   } catch (error) {
-    nowDetail.textContent = `Export selhal: ${error instanceof Error ? error.message : String(error)}`;
+    nowDetail.textContent = `${tr('Export selhal', 'Export failed')}: ${error instanceof Error ? error.message : String(error)}`;
   } finally {
     exportBtn.textContent = oldLabel;
     updateActiveCards();
@@ -122,7 +125,7 @@ async function useSource(files: DataFile[] | File[], label: string) {
   player.stopAll();
   activeTrack = undefined;
   grid.replaceChildren();
-  status.textContent = 'Načítám skladby SONGS0.XLD a WAVELIB0.XLD…';
+  status.textContent = tr('Načítám skladby SONGS0.XLD a WAVELIB0.XLD…', 'Loading tracks from SONGS0.XLD and WAVELIB0.XLD…');
   try {
     const source = new Installation(files);
     currentSource = source;
@@ -141,8 +144,8 @@ async function useSource(files: DataFile[] | File[], label: string) {
       const dur = formatDuration(song.durationTicks / XMI_TICKS_PER_SECOND);
       const hint = SONG_HINTS.get(id);
       const usage = [...(roles.get(id) ?? [])].slice(0, 3);
-      const title = `Skladba ${String(id).padStart(2, '0')}${hint ? ` · ${hint}` : ''}`;
-      const detail = `${dur} · ${song.events.length} událostí${waves ? ` · ${waves} PCM samplů` : ''}${song.loopStartTick ? ' · XMI smyčka' : ''}`;
+      const title = `${tr('Skladba', 'Track')} ${String(id).padStart(2, '0')}${hint ? ` · ${hint}` : ''}`;
+      const detail = `${dur} · ${song.events.length} ${tr('událostí', 'events')}${waves ? ` · ${waves} ${tr('PCM samplů', 'PCM samples')}` : ''}${song.loopStartTick ? ` · ${tr('XMI smyčka', 'XMI loop')}` : ''}`;
 
       const card = document.createElement('button');
       card.type = 'button';
@@ -183,7 +186,7 @@ async function useSource(files: DataFile[] | File[], label: string) {
       grid.append(card);
       count++;
     }
-    status.textContent = `${label} · ${count} skladeb${timbres ? ' · OPL2 banka ALBISND načtena' : ' · bez DRIVERS/ALBISND (GM fallback)'}`;
+    status.textContent = `${label} · ${count} ${tr('skladeb', 'tracks')}${timbres ? tr(' · OPL2 banka ALBISND načtena', ' · OPL2 bank ALBISND loaded') : tr(' · bez DRIVERS/ALBISND (GM fallback)', ' · without DRIVERS/ALBISND (GM fallback)')}`;
     updateActiveCards();
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : String(error);
@@ -199,6 +202,6 @@ picker.addEventListener('change', () => {
 
 void knownDataFiles('../').then(known => {
   const files = known?.files;
-  if (files?.length) void useSource(files, known?.from === 'browser' ? 'Data uložená v prohlížeči' : 'Data ze serveru');
-  else status.textContent = 'Vyberte složku instalace Albionu (pro OPL2 vyberte celou složku hry včetně DRIVERS/).';
-}).catch(() => { status.textContent = 'Vyberte složku instalace Albionu.'; });
+  if (files?.length) void useSource(files, known?.from === 'browser' ? tr('Data uložená v prohlížeči', 'Data stored in browser') : tr('Data ze serveru', 'Server data'));
+  else status.textContent = tr('Vyberte složku instalace Albionu (pro OPL2 vyberte celou složku hry včetně DRIVERS/).', 'Choose your Albion installation folder (for OPL2 FM, select the root folder including DRIVERS/).');
+}).catch(() => { status.textContent = tr('Vyberte složku instalace Albionu.', 'Choose your Albion installation folder.'); });

@@ -4,47 +4,48 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#171819" />
-  <title>Hudba (Jukebox) · Albion</title>
+  <title data-en="Music (Jukebox) · Albion">Hudba (Jukebox) · Albion</title>
 </head>
 <body>
   <main class="catalog-page jukebox-page">
     <header class="header">
       <div>
-        <nav class="links" aria-label="Stránky Albionu">
-          <a class="back" href="../">← Zpět do hry</a>
-          <a class="back" href="maps.html">Mapy</a>
-          <a class="back" href="xld.html">Archivy XLD</a>
-          <a class="back" href="monsters.html">Monstra</a>
-          <a class="back" href="items.html">Předměty</a>
-          <a class="back" href="spells.html">Kouzla</a>
-          <a class="back" href="jukebox.html" aria-current="page">Hudba</a>
+        <nav class="links" aria-label="Stránky Albionu" data-en-aria-label="Albion pages">
+          <a class="back" href="../" data-en="← Back to game">← Zpět do hry</a>
+          <a class="back" href="maps.html" data-en="Maps">Mapy</a>
+          <a class="back" href="xld.html" data-en="XLD Archives">Archivy XLD</a>
+          <a class="back" href="monsters.html" data-en="Monsters">Monstra</a>
+          <a class="back" href="items.html" data-en="Items">Předměty</a>
+          <a class="back" href="spells.html" data-en="Spells">Kouzla</a>
+          <a class="back" href="jukebox.html" aria-current="page" data-en="Music">Hudba</a>
         </nav>
         <h1>Albion Jukebox (SONGS0.XLD)</h1>
-        <p class="source" id="source" role="status">Hledám data Albionu…</p>
+        <p class="source" id="source" role="status" data-en="Looking for Albion data…">Hledám data Albionu…</p>
       </div>
       <div class="actions">
-        <button type="button" id="choose-directory">Vybrat složku hry</button>
+        <button type="button" class="secondary" id="lang-switch" data-en="Čeština">English</button>
+        <button type="button" id="choose-directory" data-en="Choose game folder">Vybrat složku hry</button>
         <input type="file" id="directory" webkitdirectory multiple hidden />
       </div>
     </header>
 
-    <section class="jukebox-controls" aria-label="Ovládání přehrávače">
+    <section class="jukebox-controls" aria-label="Ovládání přehrávače" data-en-aria-label="Player controls">
       <div class="jukebox-now">
-        <strong id="now-playing">Žádná skladba nehraje</strong>
+        <strong id="now-playing" data-en="No track playing">Žádná skladba nehraje</strong>
         <span id="now-detail" class="jukebox-meta"></span>
       </div>
       <div class="jukebox-bar">
-        <button type="button" id="jb-stop">■ Zastavit</button>
-        <button type="button" id="jb-export" disabled>⬇ Exportovat .WAV</button>
-        <label>Syntezátor
+        <button type="button" id="jb-stop" data-en="■ Stop">■ Zastavit</button>
+        <button type="button" id="jb-export" disabled data-en="⬇ Export .WAV">⬇ Exportovat .WAV</button>
+        <label><span data-en="Synthesizer">Syntezátor</span>
           <select id="jb-engine">
-            <option value="auto">Auto (WAVELIB0 + OPL2 FM)</option>
-            <option value="opl">Čistý OPL2/AdLib FM (ALBISND.OPL)</option>
-            <option value="wavetable">Wavetable (WAVELIB0 + GM)</option>
+            <option value="auto" data-en="Auto (WAVELIB0 + OPL2 FM)">Auto (WAVELIB0 + OPL2 FM)</option>
+            <option value="opl" data-en="Pure OPL2/AdLib FM (ALBISND.OPL)">Čistý OPL2/AdLib FM (ALBISND.OPL)</option>
+            <option value="wavetable" data-en="Wavetable (WAVELIB0 + GM)">Wavetable (WAVELIB0 + GM)</option>
           </select>
         </label>
-        <label><input type="checkbox" id="jb-sb16" checked /> SB16 teplý filtr</label>
-        <label>Hlasitost <input type="range" id="jb-volume" min="0" max="100" value="75" /></label>
+        <label><input type="checkbox" id="jb-sb16" checked /> <span data-en="SB16 warm filter">SB16 teplý filtr</span></label>
+        <label><span data-en="Volume">Hlasitost</span> <input type="range" id="jb-volume" min="0" max="100" value="75" /></label>
       </div>
     </section>
 

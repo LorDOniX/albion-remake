@@ -4,25 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#171819" />
-  <title>Monstra · Albion</title>
+  <title data-en="Monsters · Albion">Monstra · Albion</title>
 </head>
 <body>
   <main class="catalog-page" data-catalog="monsters">
     <header class="header">
       <div>
-        <nav class="links" aria-label="Stránky Albionu">
-          <a class="back" href="../">← Zpět do hry</a>
-          <a class="back" href="maps.html">Mapy</a>
-          <a class="back" href="xld.html">Archivy XLD</a>
-          <a class="back" href="monsters.html">Monstra</a>
-          <a class="back" href="items.html">Předměty</a>
-          <a class="back" href="spells.html">Kouzla</a>
+        <nav class="links" aria-label="Stránky Albionu" data-en-aria-label="Albion pages">
+          <a class="back" href="../" data-en="← Back to game">← Zpět do hry</a>
+          <a class="back" href="maps.html" data-en="Maps">Mapy</a>
+          <a class="back" href="xld.html" data-en="XLD Archives">Archivy XLD</a>
+          <a class="back" href="monsters.html" data-en="Monsters">Monstra</a>
+          <a class="back" href="items.html" data-en="Items">Předměty</a>
+          <a class="back" href="spells.html" data-en="Spells">Kouzla</a>
+          <a class="back" href="jukebox.html" data-en="Music">Hudba</a>
         </nav>
-        <h1>Monstra</h1>
-        <p class="source" id="source" role="status">Hledám data Albionu…</p>
+        <h1 data-en="Monsters">Monstra</h1>
+        <p class="source" id="source" role="status" data-en="Looking for Albion data…">Hledám data Albionu…</p>
       </div>
       <div class="actions">
-        <button type="button" id="choose-directory">Vybrat složku hry</button>
+        <button type="button" class="secondary" id="lang-switch" data-en="Čeština">English</button>
+        <button type="button" id="choose-directory" data-en="Choose game folder">Vybrat složku hry</button>
         <input type="file" id="directory" webkitdirectory multiple hidden />
       </div>
     </header>

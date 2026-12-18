@@ -3,6 +3,7 @@ import './maps.css';
 import './context-menu.css';
 import './font.css';
 import { Installation, rgba, type DataFile, type IndexedImage } from './assets.ts';
+import { tr, translatePage } from './lang.ts';
 import { knownDataFiles } from './stored-data.ts';
 import { ENCOUNTER, formatText, readEventSet, word } from './events.ts';
 import { combatBackgroundAt, FIRST_WALL, loadWorld, parseMap, type MapData, type World } from './map.ts';
@@ -79,7 +80,7 @@ const plainText = (text: string) => formatText(text)
   .replace(/[ \t]+\n/g, '\n').trim();
 
 const mapName = (id: number) => MAP_NAMES.get(id);
-const mapTitle = (id: number) => `Mapa ${id}${mapName(id) ? ` · ${mapName(id)}` : ''}`;
+const mapTitle = (id: number) => `${tr('Mapa', 'Map')} ${id}${mapName(id) ? ` · ${mapName(id)}` : ''}`;
 
 // ——— Loading ————————————————————————————————————————————————————————————————
 
@@ -932,13 +933,14 @@ directory.addEventListener('change', () => {
   if (files.length) void useSource(files, 'Vybraná složka');
 });
 
+translatePage();
 fitHeights();
 applyZoom();
 void knownDataFiles('../').then(known => {
   const files = known?.files;
-  if (files) return useSource(files, 'Místní instalace Albionu');
-  sourceStatus.textContent = 'Vyberte složku s instalací Albionu.';
-  element('map-empty').textContent = 'Vyberte složku Albionu.';
+  if (files) return useSource(files, tr('Místní instalace Albionu', 'Local Albion installation'));
+  sourceStatus.textContent = tr('Vyberte složku s instalací Albionu.', 'Choose your Albion installation folder.');
+  element('map-empty').textContent = tr('Vyberte složku Albionu.', 'Choose an Albion folder.');
 }).catch(error => {
   sourceStatus.textContent = error instanceof Error ? error.message : String(error);
 });
