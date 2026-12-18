@@ -2751,7 +2751,8 @@ async function mainMenu(mode: 'start' | 'map' | 'over' | 'combat', combatScreen?
       if (mode !== 'over') items.push({ value: 'continue', label: text(703, 'Pokračovat ve hře') }, 'separator');
       items.push({ value: 'new', label: text(702, 'Nová hra') }, { value: 'load', label: text(704, 'Obnovit hru') });
       if (mode === 'map') items.push({ value: 'save', label: text(705, 'Uložit hru') });
-      items.push('separator', { value: 'options', label: text(706, 'Možnosti') });
+      items.push('separator', { value: 'options', label: text(706, 'Možnosti') },
+        { value: 'port-settings', label: tr('Nastavení portu', 'Port settings') });
       // Main_menu_PUM_evaluator: no intro or credits at program start (the released game) and in combat.
       if (mode === 'map' || mode === 'over') items.push({ value: 'intro', label: text(707, 'Shlédnout intro') }, { value: 'credits', label: text(708, 'Autoři') });
       items.push('separator', { value: 'end', label: text(709, 'Konec hry') });
@@ -2793,8 +2794,9 @@ async function mainMenu(mode: 'start' | 'map' | 'over' | 'combat', combatScreen?
         }
       } else if (choice === 'options') {
         // Only a game in progress has a difficulty to change.
-        await optionsWindow(frame, text, () => dialogChoice(settingsDialog),
-          mode === 'map' || mode === 'combat' ? difficultyOption() : undefined);
+        await optionsWindow(frame, text, mode === 'map' || mode === 'combat' ? difficultyOption() : undefined);
+      } else if (choice === 'port-settings') {
+        await dialogChoice(settingsDialog);
       } else if (choice === 'intro' || choice === 'credits') {
         await playVideo(choice);
       } else if (choice === 'end') {

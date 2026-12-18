@@ -70,8 +70,6 @@ npx vite preview
 
 The output in `dist/` is completely static (including the bundled 24 AI portraits in `dist/hd/portraits/`) and includes a GitHub Actions workflow ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)) for automatic **GitHub Pages** deployment (enable *Settings → Pages → Source: GitHub Actions*). Optional folders (`hd/` texture atlas, `videos/`, `music/`, `fonts/`) go next to `dist/index.html`.
 
-An administrator must enable Pages and select GitHub Actions as the source before deployment; otherwise the build succeeds but the deploy job reports that the Pages site was not found. The workflow token cannot enable Pages automatically.
-
 For a **private** self-hosted server where players don't need to pick a folder, you can place `XLDLIBS` (and `DRIVERS/ALBISND.OPL`) into `dist/game-data-en/` (English) or `dist/game-data/` (Czech) and generate a manifest:
 
 ```sh

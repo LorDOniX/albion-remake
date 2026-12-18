@@ -49,7 +49,6 @@
   position: absolute; left: 0; right: 0; top: calc(152 * var(--dos-px) - max(2px, calc(1.6 * var(--dos-px))));
   display: flex; justify-content: center;
 }
-.dos-options-port { position: absolute; right: calc(6 * var(--dos-px)); min-width: 0; }
 /* The port's difficulty row under the five bars: the window and its buttons move 27 lines down. */
 .dos-popup.dos-options[data-difficulty] { height: calc(201 * var(--dos-px)); top: 0; }
 .dos-options[data-difficulty] .dos-options-buttons { top: calc(179 * var(--dos-px) - max(2px, calc(1.6 * var(--dos-px)))); }

@@ -322,10 +322,18 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 .settings { display: grid; gap: 10px; }
 /* The port's settings: wide enough for the longer labels, the switches in two columns so the window fits without a
    scroll bar. */
-#settings-dialog { width: min(820px, calc(100% - 24px)); max-height: calc(100dvh - 24px); }
+#settings-dialog { width: min(820px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: hidden; padding-bottom: 14px; }
+#settings-dialog[open] { display: flex; flex-direction: column; }
+#settings-dialog h2 { flex: 0 0 auto; }
+.settings-form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.settings-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
 #settings-dialog .settings { grid-template-columns: 1fr 1fr; }
 #settings-dialog .settings > :not(label) { grid-column: 1 / -1; }
-#settings-dialog .settings > .menu-item { justify-self: center; width: auto; min-width: 200px; }
+.settings-footer {
+  flex: 0 0 auto; display: flex; justify-content: center;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid #8d857166;
+}
+.settings-footer .menu-item { width: auto; min-width: 200px; }
 @media (max-width: 640px) { #settings-dialog .settings { grid-template-columns: 1fr; } }
 .settings label { display: flex; gap: 8px; align-items: center; background: #1d1b17b3; padding: 8px 10px; border-radius: 2px; cursor: pointer; }
 .settings h3 { margin: 6px 0 0; font: 700 15px var(--albion-font); color: var(--gold); }

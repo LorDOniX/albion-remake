@@ -113,9 +113,9 @@ type Choice = { value: string; label: string; description?: string };
 export type OptionChoice = { label: string; choices: readonly Choice[]; value: string; change(value: string): void };
 
 /** MAINMENU.C Main_menu_Options: 170 × 174, five number bars and OK; the values are kept when the window closes
- *  (Exit_Options_object), also when it is closed with the right button. `more` adds the port's own settings and
- *  `choice` a row under the bars (the window grows by one). */
-export async function optionsWindow(host: HTMLElement, text: Text, more?: () => Promise<unknown>, choice?: OptionChoice) {
+ *  (Exit_Options_object), also when it is closed with the right button. `choice` adds a row under the bars (the window
+ *  grows by one). */
+export async function optionsWindow(host: HTMLElement, text: Text, choice?: OptionChoice) {
   const popup = node('dialog', undefined, 'dos-options');
   const next: Options = { ...options() };
   for (const bar of OPTION_BARS) {
@@ -137,13 +137,6 @@ export async function optionsWindow(host: HTMLElement, text: Text, more?: () => 
   ok.type = 'button';
   ok.addEventListener('click', () => popup.close());
   buttons.append(ok);
-  if (more) {
-    const port = node('button', 'Port…', 'dos-window-button dos-options-port');
-    port.type = 'button';
-    port.title = tr('Další nastavení webového portu', 'More settings of the web port');
-    port.addEventListener('click', () => { void more(); });
-    buttons.append(port);
-  }
   popup.append(buttons);
   popup.oncontextmenu = event => { event.preventDefault(); popup.close(); };
   await modal(host, popup, text(706, 'Možnosti'));
