@@ -1,1 +1,308 @@
-{}
+{
+  "1": {
+    "name": "Tom",
+    "level": 3,
+    "experience": 150,
+    "training": 9,
+    "gold": 0,
+    "rations": 5,
+    "attacks": 1,
+    "health": { "value": 12, "max": 12 },
+    "magic": { "value": 0, "max": 0 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 42, "max": 70 },
+      "intelligence": { "value": 50, "max": 90 },
+      "dexterity": { "value": 40, "max": 90 },
+      "speed": { "value": 20, "max": 50 },
+      "stamina": { "value": 32, "max": 65 },
+      "luck": { "value": 10, "max": 25 },
+      "magicResistance": { "value": 0, "max": 20 },
+      "magicTalent": { "value": 0, "max": 0 },
+      "age": { "value": 28, "max": 80 }
+    },
+    "skills": {
+      "closeCombat": { "value": 35, "max": 80 },
+      "rangedCombat": { "value": 25, "max": 70 },
+      "criticalHit": { "value": 0, "max": 8 },
+      "lockPicking": { "value": 15, "max": 80 }
+    },
+    "growth": { "levelsPerAttack": 10, "healthPerLevel": 4, "magicPerLevel": 0, "trainingPerLevel": 3 },
+    "spells": []
+  },
+  "2": {
+    "name": "Rainer",
+    "level": 4,
+    "experience": 350,
+    "training": 8,
+    "gold": 0,
+    "rations": 5,
+    "attacks": 1,
+    "health": { "value": 12, "max": 12 },
+    "magic": { "value": 0, "max": 0 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 28, "max": 70 },
+      "intelligence": { "value": 76, "max": 90 },
+      "dexterity": { "value": 80, "max": 90 },
+      "speed": { "value": 11, "max": 50 },
+      "stamina": { "value": 35, "max": 65 },
+      "luck": { "value": 15, "max": 25 },
+      "magicResistance": { "value": 10, "max": 20 },
+      "magicTalent": { "value": 0, "max": 0 },
+      "age": { "value": 45, "max": 80 }
+    },
+    "skills": {
+      "closeCombat": { "value": 25, "max": 40 },
+      "rangedCombat": { "value": 20, "max": 40 },
+      "criticalHit": { "value": 0, "max": 5 },
+      "lockPicking": { "value": 25, "max": 80 }
+    },
+    "growth": { "levelsPerAttack": 25, "healthPerLevel": 3, "magicPerLevel": 0, "trainingPerLevel": 2 },
+    "spells": []
+  },
+  "3": {
+    "name": "Drirr",
+    "level": 4,
+    "experience": 300,
+    "training": 12,
+    "gold": 25,
+    "rations": 8,
+    "attacks": 1,
+    "health": { "value": 20, "max": 20 },
+    "magic": { "value": 0, "max": 0 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 30, "max": 45 },
+      "intelligence": { "value": 40, "max": 90 },
+      "dexterity": { "value": 60, "max": 70 },
+      "speed": { "value": 56, "max": 99 },
+      "stamina": { "value": 30, "max": 50 },
+      "luck": { "value": 20, "max": 33 },
+      "magicResistance": { "value": 5, "max": 30 },
+      "magicTalent": { "value": 0, "max": 85 },
+      "age": { "value": 16, "max": 40 }
+    },
+    "skills": {
+      "closeCombat": { "value": 55, "max": 99 },
+      "rangedCombat": { "value": 35, "max": 99 },
+      "criticalHit": { "value": 2, "max": 5 },
+      "lockPicking": { "value": 15, "max": 50 }
+    },
+    "growth": { "levelsPerAttack": 5, "healthPerLevel": 5, "magicPerLevel": 0, "trainingPerLevel": 3 },
+    "spells": []
+  },
+  "4": {
+    "name": "Sira",
+    "level": 4,
+    "experience": 250,
+    "training": 12,
+    "gold": 45,
+    "rations": 10,
+    "attacks": 1,
+    "health": { "value": 16, "max": 16 },
+    "magic": { "value": 16, "max": 16 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 20, "max": 45 },
+      "intelligence": { "value": 55, "max": 90 },
+      "dexterity": { "value": 58, "max": 70 },
+      "speed": { "value": 40, "max": 99 },
+      "stamina": { "value": 25, "max": 50 },
+      "luck": { "value": 8, "max": 33 },
+      "magicResistance": { "value": 20, "max": 30 },
+      "magicTalent": { "value": 85, "max": 85 },
+      "age": { "value": 12, "max": 40 }
+    },
+    "skills": {
+      "closeCombat": { "value": 30, "max": 50 },
+      "rangedCombat": { "value": 25, "max": 70 },
+      "criticalHit": { "value": 5, "max": 5 },
+      "lockPicking": { "value": 25, "max": 50 }
+    },
+    "growth": { "levelsPerAttack": 8, "healthPerLevel": 4, "magicPerLevel": 4, "trainingPerLevel": 3 },
+    "spells": [
+      { "id": 5, "name": "Pohled na život", "strength": 5000 },
+      { "id": 6, "name": "Zmrzlá štěpina", "strength": 1000 },
+      { "id": 9, "name": "Lehké hojení", "strength": 5500 }
+    ]
+  },
+  "5": {
+    "name": "Mellthas",
+    "level": 5,
+    "experience": 375,
+    "training": 15,
+    "gold": 122,
+    "rations": 4,
+    "attacks": 1,
+    "health": { "value": 15, "max": 15 },
+    "magic": { "value": 20, "max": 20 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 39, "max": 90 },
+      "intelligence": { "value": 60, "max": 80 },
+      "dexterity": { "value": 22, "max": 70 },
+      "speed": { "value": 43, "max": 50 },
+      "stamina": { "value": 43, "max": 90 },
+      "luck": { "value": 5, "max": 25 },
+      "magicResistance": { "value": 5, "max": 40 },
+      "magicTalent": { "value": 80, "max": 99 },
+      "age": { "value": 24, "max": 80 }
+    },
+    "skills": {
+      "closeCombat": { "value": 45, "max": 70 },
+      "rangedCombat": { "value": 20, "max": 70 },
+      "criticalHit": { "value": 0, "max": 5 },
+      "lockPicking": { "value": 15, "max": 50 }
+    },
+    "growth": { "levelsPerAttack": 20, "healthPerLevel": 3, "magicPerLevel": 4, "trainingPerLevel": 3 },
+    "spells": [
+      { "id": 65, "name": "Malá ohnivá koule", "strength": 3000 },
+      { "id": 67, "name": "Hojení", "strength": 2500 },
+      { "id": 68, "name": "Nahlodávání", "strength": 3200 }
+    ]
+  },
+  "6": {
+    "name": "Harriet",
+    "level": 10,
+    "experience": 1100,
+    "training": 40,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 30, "max": 30 },
+    "magic": { "value": 50, "max": 50 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 35, "max": 50 },
+      "intelligence": { "value": 55, "max": 99 },
+      "dexterity": { "value": 33, "max": 60 },
+      "speed": { "value": 42, "max": 50 },
+      "stamina": { "value": 30, "max": 55 },
+      "luck": { "value": 5, "max": 25 },
+      "magicResistance": { "value": 28, "max": 55 },
+      "magicTalent": { "value": 75, "max": 99 },
+      "age": { "value": 26, "max": 100 }
+    },
+    "skills": {
+      "closeCombat": { "value": 20, "max": 40 },
+      "rangedCombat": { "value": 32, "max": 40 },
+      "criticalHit": { "value": 0, "max": 3 },
+      "lockPicking": { "value": 10, "max": 40 }
+    },
+    "growth": { "levelsPerAttack": 12, "healthPerLevel": 3, "magicPerLevel": 5, "trainingPerLevel": 4 },
+    "spells": [
+      { "id": 32, "name": "Pohled na mapu", "strength": 5000 },
+      { "id": 35, "name": "Hojení", "strength": 6000 },
+      { "id": 36, "name": "Rychlý ústup", "strength": 4500 },
+      { "id": 41, "name": "Zotavení se", "strength": 5000 }
+    ]
+  },
+  "7": {
+    "name": "Joe",
+    "level": 12,
+    "experience": 3120,
+    "training": 48,
+    "gold": 0,
+    "rations": 8,
+    "attacks": 2,
+    "health": { "value": 48, "max": 48 },
+    "magic": { "value": 0, "max": 0 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 45, "max": 70 },
+      "intelligence": { "value": 50, "max": 90 },
+      "dexterity": { "value": 80, "max": 90 },
+      "speed": { "value": 40, "max": 50 },
+      "stamina": { "value": 60, "max": 65 },
+      "luck": { "value": 8, "max": 25 },
+      "magicResistance": { "value": 0, "max": 20 },
+      "magicTalent": { "value": 0, "max": 0 },
+      "age": { "value": 32, "max": 80 }
+    },
+    "skills": {
+      "closeCombat": { "value": 40, "max": 50 },
+      "rangedCombat": { "value": 10, "max": 50 },
+      "criticalHit": { "value": 0, "max": 3 },
+      "lockPicking": { "value": 80, "max": 99 }
+    },
+    "growth": { "levelsPerAttack": 10, "healthPerLevel": 4, "magicPerLevel": 0, "trainingPerLevel": 4 },
+    "spells": []
+  },
+  "9": {
+    "name": "Khunag",
+    "level": 8,
+    "experience": 900,
+    "training": 32,
+    "gold": 240,
+    "rations": 5,
+    "attacks": 1,
+    "health": { "value": 24, "max": 24 },
+    "magic": { "value": 40, "max": 40 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 35, "max": 60 },
+      "intelligence": { "value": 60, "max": 90 },
+      "dexterity": { "value": 20, "max": 40 },
+      "speed": { "value": 20, "max": 70 },
+      "stamina": { "value": 30, "max": 55 },
+      "luck": { "value": 5, "max": 25 },
+      "magicResistance": { "value": 12, "max": 40 },
+      "magicTalent": { "value": 99, "max": 99 },
+      "age": { "value": 37, "max": 80 }
+    },
+    "skills": {
+      "closeCombat": { "value": 35, "max": 50 },
+      "rangedCombat": { "value": 12, "max": 30 },
+      "criticalHit": { "value": 0, "max": 6 },
+      "lockPicking": { "value": 20, "max": 40 }
+    },
+    "growth": { "levelsPerAttack": 9, "healthPerLevel": 3, "magicPerLevel": 5, "trainingPerLevel": 4 },
+    "spells": [
+      { "id": 91, "name": "Ohnivá koule", "strength": 8000 },
+      { "id": 92, "name": "úder blesku", "strength": 5000 },
+      { "id": 93, "name": "Ohnivý déšť", "strength": 3000 },
+      { "id": 94, "name": "Hrom", "strength": 2000 }
+    ]
+  },
+  "10": {
+    "name": "Siobhan",
+    "level": 7,
+    "experience": 980,
+    "training": 28,
+    "gold": 220,
+    "rations": 10,
+    "attacks": 2,
+    "health": { "value": 35, "max": 35 },
+    "magic": { "value": 0, "max": 0 },
+    "protection": 2,
+    "damage": 4,
+    "attributes": {
+      "strength": { "value": 60, "max": 90 },
+      "intelligence": { "value": 45, "max": 80 },
+      "dexterity": { "value": 50, "max": 70 },
+      "speed": { "value": 45, "max": 50 },
+      "stamina": { "value": 50, "max": 75 },
+      "luck": { "value": 10, "max": 25 },
+      "magicResistance": { "value": 5, "max": 20 },
+      "magicTalent": { "value": 0, "max": 35 },
+      "age": { "value": 29, "max": 80 }
+    },
+    "skills": {
+      "closeCombat": { "value": 65, "max": 99 },
+      "rangedCombat": { "value": 40, "max": 99 },
+      "criticalHit": { "value": 4, "max": 9 },
+      "lockPicking": { "value": 5, "max": 20 }
+    },
+    "growth": { "levelsPerAttack": 7, "healthPerLevel": 5, "magicPerLevel": 0, "trainingPerLevel": 4 },
+    "spells": []
+  }
+}

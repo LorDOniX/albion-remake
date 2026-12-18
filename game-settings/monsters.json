@@ -1,1 +1,1884 @@
-{}
+{
+  "1": {
+    "name": "Strach 1",
+    "level": 50,
+    "experienceReward": 100,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 55, "max": 4950 },
+    "magic": { "value": 4950, "max": 4950 },
+    "protection": 0,
+    "damage": 40,
+    "attributes": {
+      "strength": { "value": 36, "max": 99 },
+      "intelligence": { "value": 30, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 99, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 68, "name": "Nahlodávání", "strength": 1900 }]
+  },
+  "2": {
+    "name": "Brogg 1",
+    "level": 10,
+    "experienceReward": 96,
+    "morale": 70,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 35, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 32,
+    "attributes": {
+      "strength": { "value": 24, "max": 99 },
+      "intelligence": { "value": 30, "max": 99 },
+      "dexterity": { "value": 15, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 70, "max": 99 },
+      "rangedCombat": { "value": 55, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "3": {
+    "name": "Skrinn 1",
+    "level": 10,
+    "experienceReward": 40,
+    "morale": 75,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 8, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 7,
+    "attributes": {
+      "strength": { "value": 12, "max": 99 },
+      "intelligence": { "value": 60, "max": 99 },
+      "dexterity": { "value": 5, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 42, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "4": {
+    "name": "Krondir 1",
+    "level": 10,
+    "experienceReward": 180,
+    "morale": 75,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 32, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 21,
+    "attributes": {
+      "strength": { "value": 36, "max": 99 },
+      "intelligence": { "value": 50, "max": 99 },
+      "dexterity": { "value": 15, "max": 99 },
+      "speed": { "value": 15, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 65, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "5": {
+    "name": "Kizz 1",
+    "level": 10,
+    "experienceReward": 75,
+    "morale": 70,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 30, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 35,
+    "attributes": {
+      "strength": { "value": 24, "max": 99 },
+      "intelligence": { "value": 50, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 99, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "6": {
+    "name": "Argim",
+    "level": 50,
+    "experienceReward": 60,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 0,
+    "health": { "value": 10, "max": 4950 },
+    "magic": { "value": 4950, "max": 4950 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 12, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 0, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 6, "name": "Zmrzlá štěpina", "strength": 5000 },
+      { "id": 10, "name": "Oslepující jiskra", "strength": 5000 }
+    ]
+  },
+  "7": {
+    "name": "Warniak 1",
+    "level": 10,
+    "experienceReward": 60,
+    "morale": 65,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 15, "max": 990 },
+    "magic": { "value": 990, "max": 990 },
+    "protection": 0,
+    "damage": 12,
+    "attributes": {
+      "strength": { "value": 12, "max": 99 },
+      "intelligence": { "value": 30, "max": 99 },
+      "dexterity": { "value": 5, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 65, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "8": {
+    "name": "Rinrii 1",
+    "level": 10,
+    "experienceReward": 25,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 55, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 45,
+    "attributes": {
+      "strength": { "value": 60, "max": 99 },
+      "intelligence": { "value": 40, "max": 99 },
+      "dexterity": { "value": 15, "max": 99 },
+      "speed": { "value": 80, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 70, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "9": {
+    "name": "DELETED!!!",
+    "level": 10,
+    "experienceReward": 50,
+    "morale": 60,
+    "gold": 10,
+    "rations": 1,
+    "attacks": 2,
+    "health": { "value": 30, "max": 50 },
+    "magic": { "value": 0, "max": 50 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 35, "max": 45 },
+      "intelligence": { "value": 90, "max": 90 },
+      "dexterity": { "value": 61, "max": 70 },
+      "speed": { "value": 90, "max": 99 },
+      "stamina": { "value": 35, "max": 35 },
+      "luck": { "value": 91, "max": 99 },
+      "magicResistance": { "value": 28, "max": 70 },
+      "magicTalent": { "value": 65, "max": 99 },
+      "age": { "value": 13, "max": 40 }
+    },
+    "skills": {
+      "closeCombat": { "value": 53, "max": 99 },
+      "rangedCombat": { "value": 39, "max": 99 },
+      "criticalHit": { "value": 5, "max": 50 },
+      "lockPicking": { "value": 0, "max": 50 }
+    },
+    "spells": []
+  },
+  "10": {
+    "name": "Kouzelník 1",
+    "level": 10,
+    "experienceReward": 144,
+    "morale": 90,
+    "gold": 20,
+    "rations": 1,
+    "attacks": 1,
+    "health": { "value": 80, "max": 990 },
+    "magic": { "value": 100, "max": 990 },
+    "protection": 10,
+    "damage": 20,
+    "attributes": {
+      "strength": { "value": 36, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 61, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 10, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 91, "name": "Ohnivá koule", "strength": 8000 },
+      { "id": 92, "name": "úder blesku", "strength": 8000 },
+      { "id": 105, "name": "Odstranění pasti", "strength": 8000 }
+    ]
+  },
+  "11": {
+    "name": "Ochranka 1",
+    "level": 10,
+    "experienceReward": 240,
+    "morale": 60,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 80, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 10,
+    "damage": 28,
+    "attributes": {
+      "strength": { "value": 60, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 70, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "12": {
+    "name": "Démon 1",
+    "level": 10,
+    "experienceReward": 270,
+    "morale": 80,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 70, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 55,
+    "attributes": {
+      "strength": { "value": 72, "max": 99 },
+      "intelligence": { "value": 15, "max": 99 },
+      "dexterity": { "value": 60, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 2, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "13": {
+    "name": "Fear 2",
+    "level": 50,
+    "experienceReward": 150,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 75, "max": 4950 },
+    "magic": { "value": 4950, "max": 4950 },
+    "protection": 0,
+    "damage": 35,
+    "attributes": {
+      "strength": { "value": 60, "max": 99 },
+      "intelligence": { "value": 30, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 20, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 90, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 65, "name": "Malá ohnivá koule", "strength": 7000 }, { "id": 68, "name": "Nahlodávání", "strength": 3400 }]
+  },
+  "14": {
+    "name": "Strach 3",
+    "level": 50,
+    "experienceReward": 200,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 100, "max": 4950 },
+    "magic": { "value": 4950, "max": 4950 },
+    "protection": 0,
+    "damage": 60,
+    "attributes": {
+      "strength": { "value": 84, "max": 99 },
+      "intelligence": { "value": 30, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 40, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 2, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 65, "name": "Malá ohnivá koule", "strength": 9000 }, { "id": 68, "name": "Nahlodávání", "strength": 5500 }]
+  },
+  "15": {
+    "name": "Brogg 2",
+    "level": 10,
+    "experienceReward": 100,
+    "morale": 75,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 45, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 45,
+    "attributes": {
+      "strength": { "value": 40, "max": 99 },
+      "intelligence": { "value": 40, "max": 99 },
+      "dexterity": { "value": 18, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 77, "max": 99 },
+      "rangedCombat": { "value": 65, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "16": {
+    "name": "Brogg 3",
+    "level": 10,
+    "experienceReward": 150,
+    "morale": 80,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 60, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 40,
+    "attributes": {
+      "strength": { "value": 56, "max": 99 },
+      "intelligence": { "value": 40, "max": 99 },
+      "dexterity": { "value": 24, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 85, "max": 99 },
+      "rangedCombat": { "value": 75, "max": 99 },
+      "criticalHit": { "value": 2, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "17": {
+    "name": "Skrinn 2",
+    "level": 10,
+    "experienceReward": 60,
+    "morale": 77,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 3,
+    "health": { "value": 25, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 15,
+    "attributes": {
+      "strength": { "value": 20, "max": 99 },
+      "intelligence": { "value": 60, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 99, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 65, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "18": {
+    "name": "Krondir 2",
+    "level": 10,
+    "experienceReward": 160,
+    "morale": 80,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 75, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 6,
+    "damage": 46,
+    "attributes": {
+      "strength": { "value": 60, "max": 99 },
+      "intelligence": { "value": 50, "max": 99 },
+      "dexterity": { "value": 20, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "19": {
+    "name": "Kizz 2",
+    "level": 10,
+    "experienceReward": 120,
+    "morale": 85,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 40, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 35,
+    "attributes": {
+      "strength": { "value": 40, "max": 99 },
+      "intelligence": { "value": 50, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 99, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "20": {
+    "name": "Kizz 3",
+    "level": 10,
+    "experienceReward": 175,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 70, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 6,
+    "damage": 60,
+    "attributes": {
+      "strength": { "value": 56, "max": 99 },
+      "intelligence": { "value": 50, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 99, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 90, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "21": {
+    "name": "Warniak 2",
+    "level": 10,
+    "experienceReward": 70,
+    "morale": 75,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 3,
+    "health": { "value": 28, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 26,
+    "attributes": {
+      "strength": { "value": 20, "max": 99 },
+      "intelligence": { "value": 30, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 70, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "22": {
+    "name": "Warniak 3",
+    "level": 10,
+    "experienceReward": 85,
+    "morale": 85,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 4,
+    "health": { "value": 45, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 24,
+    "attributes": {
+      "strength": { "value": 28, "max": 99 },
+      "intelligence": { "value": 30, "max": 99 },
+      "dexterity": { "value": 20, "max": 99 },
+      "speed": { "value": 61, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "23": {
+    "name": "Rinrii 2",
+    "level": 10,
+    "experienceReward": 50,
+    "morale": 80,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 87, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 46,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 40, "max": 99 },
+      "dexterity": { "value": 20, "max": 99 },
+      "speed": { "value": 90, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 2, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "24": {
+    "name": "Rinrii 3",
+    "level": 10,
+    "experienceReward": 60,
+    "morale": 70,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 120, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 65,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 40, "max": 99 },
+      "dexterity": { "value": 25, "max": 99 },
+      "speed": { "value": 99, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 90, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 4, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "25": {
+    "name": "DELETED!!",
+    "level": 10,
+    "experienceReward": 50,
+    "morale": 60,
+    "gold": 25,
+    "rations": 4,
+    "attacks": 2,
+    "health": { "value": 50, "max": 50 },
+    "magic": { "value": 0, "max": 50 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 35, "max": 45 },
+      "intelligence": { "value": 90, "max": 90 },
+      "dexterity": { "value": 61, "max": 70 },
+      "speed": { "value": 90, "max": 99 },
+      "stamina": { "value": 35, "max": 35 },
+      "luck": { "value": 91, "max": 99 },
+      "magicResistance": { "value": 28, "max": 70 },
+      "magicTalent": { "value": 65, "max": 99 },
+      "age": { "value": 13, "max": 40 }
+    },
+    "skills": {
+      "closeCombat": { "value": 53, "max": 99 },
+      "rangedCombat": { "value": 39, "max": 99 },
+      "criticalHit": { "value": 5, "max": 50 },
+      "lockPicking": { "value": 0, "max": 50 }
+    },
+    "spells": []
+  },
+  "26": {
+    "name": "DELETED!!",
+    "level": 10,
+    "experienceReward": 50,
+    "morale": 60,
+    "gold": 35,
+    "rations": 5,
+    "attacks": 2,
+    "health": { "value": 30, "max": 50 },
+    "magic": { "value": 0, "max": 50 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 35, "max": 45 },
+      "intelligence": { "value": 90, "max": 90 },
+      "dexterity": { "value": 61, "max": 70 },
+      "speed": { "value": 90, "max": 99 },
+      "stamina": { "value": 35, "max": 35 },
+      "luck": { "value": 91, "max": 99 },
+      "magicResistance": { "value": 28, "max": 70 },
+      "magicTalent": { "value": 65, "max": 99 },
+      "age": { "value": 13, "max": 40 }
+    },
+    "skills": {
+      "closeCombat": { "value": 53, "max": 99 },
+      "rangedCombat": { "value": 39, "max": 99 },
+      "criticalHit": { "value": 5, "max": 50 },
+      "lockPicking": { "value": 0, "max": 50 }
+    },
+    "spells": []
+  },
+  "27": {
+    "name": "Kouzelník 2",
+    "level": 10,
+    "experienceReward": 225,
+    "morale": 95,
+    "gold": 25,
+    "rations": 1,
+    "attacks": 2,
+    "health": { "value": 120, "max": 990 },
+    "magic": { "value": 120, "max": 990 },
+    "protection": 9,
+    "damage": 28,
+    "attributes": {
+      "strength": { "value": 60, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 14, "max": 99 },
+      "speed": { "value": 70, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 25, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 91, "name": "Ohnivá koule", "strength": 7000 },
+      { "id": 92, "name": "úder blesku", "strength": 7000 },
+      { "id": 93, "name": "Ohnivý déšť", "strength": 7000 },
+      { "id": 94, "name": "Hrom", "strength": 7000 },
+      { "id": 102, "name": "Kradení magie", "strength": 7000 },
+      { "id": 105, "name": "Odstranění pasti", "strength": 7000 }
+    ]
+  },
+  "28": {
+    "name": "Kouzelník 3",
+    "level": 10,
+    "experienceReward": 300,
+    "morale": 99,
+    "gold": 40,
+    "rations": 4,
+    "attacks": 1,
+    "health": { "value": 155, "max": 990 },
+    "magic": { "value": 100, "max": 990 },
+    "protection": 9,
+    "damage": 30,
+    "attributes": {
+      "strength": { "value": 84, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 18, "max": 99 },
+      "speed": { "value": 70, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 35, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 93, "name": "Ohnivý déšť", "strength": 7000 },
+      { "id": 94, "name": "Hrom", "strength": 7000 },
+      { "id": 95, "name": "Ohnivý pozdrav", "strength": 7000 },
+      { "id": 101, "name": "Kradení života", "strength": 7000 },
+      { "id": 102, "name": "Kradení magie", "strength": 7000 },
+      { "id": 105, "name": "Odstranění pasti", "strength": 7000 }
+    ]
+  },
+  "29": {
+    "name": "Ochranka 2",
+    "level": 10,
+    "experienceReward": 300,
+    "morale": 70,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 80, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 15,
+    "damage": 28,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 20, "max": 99 },
+      "speed": { "value": 80, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 80, "max": 99 },
+      "criticalHit": { "value": 2, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "30": {
+    "name": "Démon 2",
+    "level": 10,
+    "experienceReward": 280,
+    "morale": 85,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 100, "max": 990 },
+    "magic": { "value": 2, "max": 990 },
+    "protection": 0,
+    "damage": 50,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 22, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 33, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 90, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 5, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "31": {
+    "name": "Démon 3",
+    "level": 10,
+    "experienceReward": 360,
+    "morale": 90,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 125, "max": 990 },
+    "magic": { "value": 3, "max": 990 },
+    "protection": 0,
+    "damage": 55,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 30, "max": 99 },
+      "speed": { "value": 90, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 55, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 8, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "32": {
+    "name": "Bouřňák 1",
+    "level": 50,
+    "experienceReward": 130,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 3,
+    "health": { "value": 50, "max": 4950 },
+    "magic": { "value": 4950, "max": 4950 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 48, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 90, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 92, "name": "úder blesku", "strength": 9000 }]
+  },
+  "33": {
+    "name": "Bouřňák 2",
+    "level": 50,
+    "experienceReward": 190,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 4,
+    "health": { "value": 70, "max": 4950 },
+    "magic": { "value": 4950, "max": 4950 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 80, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 99, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 20, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 94, "name": "Hrom", "strength": 9000 }]
+  },
+  "34": {
+    "name": "Bouřňák 3",
+    "level": 50,
+    "experienceReward": 250,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 90, "max": 4950 },
+    "magic": { "value": 4950, "max": 4950 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 35, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 96, "name": "Hromobití", "strength": 9000 }]
+  },
+  "35": {
+    "name": "Zlořád 1",
+    "level": 20,
+    "experienceReward": 100,
+    "morale": 50,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 25, "max": 1980 },
+    "magic": { "value": 1, "max": 1980 },
+    "protection": 0,
+    "damage": 35,
+    "attributes": {
+      "strength": { "value": 24, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 65, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 4, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 152, "name": "Jedovatý vánek", "strength": 3400 }, { "id": 153, "name": "Dráždění", "strength": 3400 }]
+  },
+  "36": {
+    "name": "Zlořád 2",
+    "level": 20,
+    "experienceReward": 125,
+    "morale": 60,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 55, "max": 1980 },
+    "magic": { "value": 2, "max": 1980 },
+    "protection": 0,
+    "damage": 50,
+    "attributes": {
+      "strength": { "value": 40, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 25, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 75, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 6, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 151, "name": "Panika", "strength": 4500 },
+      { "id": 152, "name": "Jedovatý vánek", "strength": 4500 },
+      { "id": 153, "name": "Dráždění", "strength": 4500 },
+      { "id": 154, "name": "Morový vánek", "strength": 4500 }
+    ]
+  },
+  "37": {
+    "name": "Zlořád 3",
+    "level": 20,
+    "experienceReward": 180,
+    "morale": 70,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 75, "max": 1980 },
+    "magic": { "value": 3, "max": 1980 },
+    "protection": 0,
+    "damage": 65,
+    "attributes": {
+      "strength": { "value": 56, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 45, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 85, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 10, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 151, "name": "Panika", "strength": 6000 },
+      { "id": 152, "name": "Jedovatý vánek", "strength": 6000 },
+      { "id": 153, "name": "Dráždění", "strength": 6000 },
+      { "id": 154, "name": "Morový vánek", "strength": 6000 }
+    ]
+  },
+  "38": {
+    "name": "Pán zvířat",
+    "level": 10,
+    "experienceReward": 420,
+    "morale": 99,
+    "gold": 50,
+    "rations": 4,
+    "attacks": 1,
+    "health": { "value": 250, "max": 990 },
+    "magic": { "value": 100, "max": 990 },
+    "protection": 18,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 84, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 18, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 93, "name": "Ohnivý déšť", "strength": 7000 },
+      { "id": 94, "name": "Hrom", "strength": 7000 },
+      { "id": 95, "name": "Ohnivý pozdrav", "strength": 7000 },
+      { "id": 101, "name": "Kradení života", "strength": 7000 },
+      { "id": 102, "name": "Kradení magie", "strength": 7000 },
+      { "id": 105, "name": "Odstranění pasti", "strength": 7000 }
+    ]
+  },
+  "39": {
+    "name": "Kledo Kamulos 1",
+    "level": 10,
+    "experienceReward": 135,
+    "morale": 87,
+    "gold": 25,
+    "rations": 2,
+    "attacks": 1,
+    "health": { "value": 60, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 4,
+    "damage": 32,
+    "attributes": {
+      "strength": { "value": 60, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 20, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 2, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "40": {
+    "name": "Kledo Kamulos 2",
+    "level": 10,
+    "experienceReward": 225,
+    "morale": 99,
+    "gold": 25,
+    "rations": 2,
+    "attacks": 2,
+    "health": { "value": 80, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 8,
+    "damage": 36,
+    "attributes": {
+      "strength": { "value": 60, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 30, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 88, "max": 99 },
+      "rangedCombat": { "value": 70, "max": 99 },
+      "criticalHit": { "value": 4, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "41": {
+    "name": "Kledo Kamulos 3",
+    "level": 10,
+    "experienceReward": 315,
+    "morale": 99,
+    "gold": 25,
+    "rations": 2,
+    "attacks": 2,
+    "health": { "value": 100, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 4,
+    "damage": 28,
+    "attributes": {
+      "strength": { "value": 84, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 40, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 85, "max": 99 },
+      "criticalHit": { "value": 5, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "42": {
+    "name": "Písečný červ 1",
+    "level": 10,
+    "experienceReward": 75,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 40, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 32,
+    "attributes": {
+      "strength": { "value": 48, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 99, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 80, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "43": {
+    "name": "Písečný červ 2",
+    "level": 10,
+    "experienceReward": 100,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 65, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 46,
+    "attributes": {
+      "strength": { "value": 80, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 15, "max": 99 },
+      "speed": { "value": 99, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 90, "max": 99 },
+      "rangedCombat": { "value": 65, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "44": {
+    "name": "Písečný červ 3",
+    "level": 10,
+    "experienceReward": 150,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 95, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 45,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 80, "max": 99 },
+      "dexterity": { "value": 20, "max": 99 },
+      "speed": { "value": 99, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 75, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "45": {
+    "name": "Servisní robot",
+    "level": 10,
+    "experienceReward": 175,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 270, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 14,
+    "damage": 90,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 50, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 85, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "46": {
+    "name": "Android 1",
+    "level": 10,
+    "experienceReward": 250,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 100, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 8,
+    "damage": 35,
+    "attributes": {
+      "strength": { "value": 96, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 99, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "47": {
+    "name": "Android 2",
+    "level": 10,
+    "experienceReward": 400,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 160, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 10,
+    "damage": 60,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 75, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 99, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "48": {
+    "name": "Bandita 1",
+    "level": 10,
+    "experienceReward": 100,
+    "morale": 60,
+    "gold": 0,
+    "rations": 2,
+    "attacks": 1,
+    "health": { "value": 25, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 25,
+    "attributes": {
+      "strength": { "value": 24, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 5, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 72, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "49": {
+    "name": "Bandita 2",
+    "level": 10,
+    "experienceReward": 125,
+    "morale": 65,
+    "gold": 0,
+    "rations": 2,
+    "attacks": 1,
+    "health": { "value": 40, "max": 990 },
+    "magic": { "value": 15, "max": 990 },
+    "protection": 6,
+    "damage": 45,
+    "attributes": {
+      "strength": { "value": 40, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 10, "max": 99 },
+      "speed": { "value": 30, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 75, "max": 99 },
+      "rangedCombat": { "value": 65, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 61, "name": "Berserk", "strength": 5000 }]
+  },
+  "50": {
+    "name": "Bandita 3",
+    "level": 10,
+    "experienceReward": 185,
+    "morale": 85,
+    "gold": 20,
+    "rations": 2,
+    "attacks": 2,
+    "health": { "value": 65, "max": 990 },
+    "magic": { "value": 25, "max": 990 },
+    "protection": 5,
+    "damage": 43,
+    "attributes": {
+      "strength": { "value": 56, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 15, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 85, "max": 99 },
+      "rangedCombat": { "value": 70, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 65, "name": "Malá ohnivá koule", "strength": 5000 }, { "id": 68, "name": "Nahlodávání", "strength": 5000 }]
+  },
+  "51": {
+    "name": "Kamulos",
+    "level": 50,
+    "experienceReward": 3000,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 650, "max": 4950 },
+    "magic": { "value": 120, "max": 4950 },
+    "protection": 12,
+    "damage": 85,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 25, "max": 99 },
+      "speed": { "value": 90, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 10, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 5, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 93, "name": "Ohnivý déšť", "strength": 9999 },
+      { "id": 94, "name": "Hrom", "strength": 9999 },
+      { "id": 95, "name": "Ohnivý pozdrav", "strength": 9999 },
+      { "id": 96, "name": "Hromobití", "strength": 9999 },
+      { "id": 101, "name": "Kradení života", "strength": 9999 },
+      { "id": 102, "name": "Kradení magie", "strength": 9999 },
+      { "id": 105, "name": "Odstranění pasti", "strength": 9999 }
+    ]
+  },
+  "52": {
+    "name": "AI",
+    "level": 50,
+    "experienceReward": 0,
+    "morale": 99,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 1,
+    "health": { "value": 4950, "max": 4950 },
+    "magic": { "value": 0, "max": 4950 },
+    "protection": 250,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 99, "max": 99 },
+      "speed": { "value": 99, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 99, "max": 99 },
+      "magicTalent": { "value": 99, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 99, "max": 99 },
+      "criticalHit": { "value": 99, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "53": {
+    "name": "Kritah 1",
+    "level": 10,
+    "experienceReward": 100,
+    "morale": 60,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 50, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 20,
+    "attributes": {
+      "strength": { "value": 0, "max": 99 },
+      "intelligence": { "value": 0, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 0, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 75, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "54": {
+    "name": "Kritah 2",
+    "level": 10,
+    "experienceReward": 110,
+    "morale": 70,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 70, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 30,
+    "attributes": {
+      "strength": { "value": 0, "max": 99 },
+      "intelligence": { "value": 0, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 0, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 85, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "55": {
+    "name": "Kritah 3",
+    "level": 10,
+    "experienceReward": 150,
+    "morale": 85,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 3,
+    "health": { "value": 100, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 0,
+    "damage": 35,
+    "attributes": {
+      "strength": { "value": 0, "max": 99 },
+      "intelligence": { "value": 0, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 0, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 95, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  },
+  "56": {
+    "name": "Bradir",
+    "level": 3,
+    "experienceReward": 20,
+    "morale": 40,
+    "gold": 20,
+    "rations": 1,
+    "attacks": 1,
+    "health": { "value": 18, "max": 18 },
+    "magic": { "value": 0, "max": 0 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 30, "max": 45 },
+      "intelligence": { "value": 90, "max": 90 },
+      "dexterity": { "value": 45, "max": 70 },
+      "speed": { "value": 40, "max": 99 },
+      "stamina": { "value": 45, "max": 50 },
+      "luck": { "value": 0, "max": 99 },
+      "magicResistance": { "value": 0, "max": 70 },
+      "magicTalent": { "value": 0, "max": 85 },
+      "age": { "value": 19, "max": 40 }
+    },
+    "skills": {
+      "closeCombat": { "value": 30, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 50 },
+      "lockPicking": { "value": 0, "max": 50 }
+    },
+    "spells": []
+  },
+  "57": {
+    "name": "Nodd",
+    "level": 10,
+    "experienceReward": 500,
+    "morale": 100,
+    "gold": 250,
+    "rations": 2,
+    "attacks": 3,
+    "health": { "value": 350, "max": 990 },
+    "magic": { "value": 25, "max": 990 },
+    "protection": 8,
+    "damage": 40,
+    "attributes": {
+      "strength": { "value": 56, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 15, "max": 99 },
+      "speed": { "value": 25, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 95, "max": 99 },
+      "rangedCombat": { "value": 70, "max": 99 },
+      "criticalHit": { "value": 8, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [{ "id": 65, "name": "Malá ohnivá koule", "strength": 5000 }, { "id": 68, "name": "Nahlodávání", "strength": 5000 }]
+  },
+  "58": {
+    "name": "Kontos",
+    "level": 10,
+    "experienceReward": 800,
+    "morale": 100,
+    "gold": 2500,
+    "rations": 4,
+    "attacks": 2,
+    "health": { "value": 600, "max": 990 },
+    "magic": { "value": 500, "max": 990 },
+    "protection": 0,
+    "damage": 0,
+    "attributes": {
+      "strength": { "value": 84, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 18, "max": 99 },
+      "speed": { "value": 50, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 0, "max": 99 },
+      "rangedCombat": { "value": 0, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": [
+      { "id": 93, "name": "Ohnivý déšť", "strength": 9000 },
+      { "id": 94, "name": "Hrom", "strength": 9000 },
+      { "id": 95, "name": "Ohnivý pozdrav", "strength": 9000 },
+      { "id": 101, "name": "Kradení života", "strength": 7000 },
+      { "id": 102, "name": "Kradení magie", "strength": 7000 },
+      { "id": 105, "name": "Odstranění pasti", "strength": 7000 }
+    ]
+  },
+  "59": {
+    "name": "Android 2",
+    "level": 10,
+    "experienceReward": 400,
+    "morale": 100,
+    "gold": 0,
+    "rations": 0,
+    "attacks": 2,
+    "health": { "value": 160, "max": 990 },
+    "magic": { "value": 0, "max": 990 },
+    "protection": 10,
+    "damage": 60,
+    "attributes": {
+      "strength": { "value": 99, "max": 99 },
+      "intelligence": { "value": 99, "max": 99 },
+      "dexterity": { "value": 0, "max": 99 },
+      "speed": { "value": 60, "max": 99 },
+      "stamina": { "value": 0, "max": 0 },
+      "luck": { "value": 0, "max": 0 },
+      "magicResistance": { "value": 0, "max": 99 },
+      "magicTalent": { "value": 0, "max": 99 },
+      "age": { "value": 0, "max": 0 }
+    },
+    "skills": {
+      "closeCombat": { "value": 99, "max": 99 },
+      "rangedCombat": { "value": 99, "max": 99 },
+      "criticalHit": { "value": 0, "max": 99 },
+      "lockPicking": { "value": 0, "max": 0 }
+    },
+    "spells": []
+  }
+}

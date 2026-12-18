@@ -6,7 +6,7 @@ Port hry Albion do prohlížeče v TypeScriptu a Three.js. Načítá mapy, texty
 
 ## Data hry a autorská práva
 
-Repozitář obsahuje pouze kód portu, nástroje a dokumentaci pod licencí [MIT](LICENSE). Hra Albion a všechna její originální data (grafika, mapy, texty, hudba, videa, fonty) jsou majetkem jejich vlastníků (Blue Byte / Ubisoft) a nejsou součástí tohoto repozitáře. Ke spuštění je potřeba vlastní legální kopie hry (např. z GOG.com). Mimo git (v `.gitignore`) zůstávají:
+Repozitář obsahuje kód portu, nástroje, dokumentaci a konfigurační/textové JSON soubory (`game-settings/`, `game-texts/`) pod licencí [MIT](LICENSE). Hra Albion a její originální binární data (grafika, mapy, hudba, videa, fonty) jsou majetkem jejich vlastníků (Blue Byte / Ubisoft) a nejsou součástí tohoto repozitáře. Ke spuštění je potřeba vlastní legální kopie hry (např. z GOG.com). Mimo git (v `.gitignore`) zůstávají:
 
 | Složka | Obsah | Jak vznikne |
 | --- | --- | --- |
@@ -97,11 +97,11 @@ Pravidla hry vycházejí z původních zdrojů (`original-game-czech-language/sr
 
 ## Nastavení hry
 
-Číselná pravidla a volitelné přepisy herních dat jsou ve složce [game-settings](game-settings/README.md). Patří k nim úrovně, kouzla, lektvary, boj, odpočinek, ceny a profily obtížnosti. Soubory `characters.json`, `monsters.json` a `items.json` jsou ve veřejném repozitáři prázdné (`{}`), takže hra čte hodnoty přímo z uživatelovy instalace `XLDLIBS`; pro modování je lze vyexportovat přes `node tools/export-game-settings.mjs`.
+Číselná pravidla a herní data jsou ve složce [game-settings](game-settings/README.md). Patří k nim úrovně, statistiky postav a monster, kouzla, lektvary, předměty, boj, odpočinek, ceny a profily obtížnosti. JSON obsahuje aktuální hodnoty původní hry a hra je čte místo konstant v kódu a hodnot z datových souborů.
 
 ## Texty hry
 
-Složka [game-texts](game-texts/README.md) umožňuje přepsat texty rozhraní, slova rozhovorů, názvy předmětů, texty map a rozhovory. Ve veřejném repozitáři jsou soubory prázdné šablony a hra čte texty přímo z uživatelových `XLDLIBS`. Pro vlastní úpravy nebo překlady lze texty z vlastní kopie vyexportovat přes `node tools/export-game-texts.mjs`.
+Texty rozhraní, slova rozhovorů, názvy předmětů, texty map a rozhovory jsou ve složce [game-texts](game-texts/README.md). Hra je čte místo textů z instalace, pokud byly vytvořené ze stejné instalace. Původní stav obnoví `node tools/export-game-texts.mjs`.
 
 ## HD textury
 

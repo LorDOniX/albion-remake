@@ -15,7 +15,7 @@ Každý soubor JSON v této složce obsahuje aktuální konfiguraci jedné oblas
 | [economy.json](economy.json) | výkup u obchodníků, ceny léčitelů |
 | [difficulties/](difficulties) | obtížnosti: vrstvy nastavení přes ostatní soubory |
 
-Postavy, monstra, předměty, kouzla a lektvary pocházejí z původních datových souborů hry. Hodnoty z JSON je přepisují. Ve veřejném repozitáři jsou soubory `characters.json`, `monsters.json` a `items.json` prázdné (`{}`), takže hra čte hodnoty přímo z uživatelovy instalace (`XLDLIBS`); k úpravám si je lze vyexportovat ze své kopie skriptem níže. Pravidla z ostatních souborů byla dřív konstantami v kódu.
+Postavy, monstra, předměty, kouzla a lektvary pocházejí z původních datových souborů hry. Hodnoty z JSON je přepisují. Pravidla z ostatních souborů byla dřív konstantami v kódu.
 
 **Uložené hry:** hra ukládá statistiky postav družiny do uložené pozice. Změna v `characters.json` se proto projeví u nové hry, u nově přijaté postavy nebo po importu, ne u postav v již rozehrané hře. Ostatní soubory, včetně monster, předmětů, kouzel a pravidel, platí okamžitě i pro uložené hry.
 

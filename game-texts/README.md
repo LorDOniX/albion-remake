@@ -1,6 +1,6 @@
 # Texty hry
 
-JSON v této složce slouží jako volitelný přepis textů hry. Ve veřejném repozitáři jsou soubory prázdné šablony (`{ "edition": "", "texts": {} }`), aby repozitář neobsahoval texty chráněné autorským právem — hra automaticky čte texty přímo z uživatelovy instalace (`XLDLIBS`). Pokud chcete texty upravovat nebo překládat, můžete si je ze své kopie vyexportovat pomocí `tools/export-game-texts.mjs`. Hra pak upravené soubory načte přes `src/game-texts.ts`, až když je jejich text poprvé potřeba. Ve vývojovém serveru se úprava projeví po obnovení stránky.
+JSON v této složce obsahují texty hry. Hra je čte místo textů z datových souborů instalace přes `src/game-texts.ts`. Soubor se načte, až když je jeho text poprvé potřeba. Ve vývojovém serveru se úprava projeví po obnovení stránky.
 
 | Soubor | Obsah | Původní data |
 | --- | --- | --- |
