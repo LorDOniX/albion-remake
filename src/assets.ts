@@ -165,6 +165,56 @@ export async function servedDataFiles(base = './') {
   }
 }
 
+export function filePathOf(file: File | DataFile) {
+  const raw = 'path' in file && typeof file.path === 'string' ? file.path
+    : (file as File).webkitRelativePath || (file as File).name;
+  return raw.replace(/\\/g, '/').replace(/^\/+/, '').replace(/^\.\//, '');
+}
+
+/**
+ * Normalizes picked/dropped/unzipped files into canonical Albion paths (`XLDLIBS/...` and `DRIVERS/ALBISND.*`).
+ * Supports full installations, picked `XLDLIBS` folders, and flat folders/ZIPs containing `MAPDATA1.XLD` directly.
+ */
+export function normalizeGameFiles<T extends File | DataFile>(files: Iterable<T>): { path: string; file: T }[] {
+  const list = Array.from(files, file => ({ raw: filePathOf(file), file }));
+  const hasXldLibs = list.some(item => item.raw.toUpperCase().split('/').includes('XLDLIBS'));
+  let flatPrefix: string | undefined;
+  if (!hasXldLibs) {
+    const anchor = list.find(item => item.raw.toUpperCase().split('/').at(-1) === 'MAPDATA1.XLD');
+    if (anchor) {
+      const slash = anchor.raw.lastIndexOf('/');
+      flatPrefix = slash < 0 ? '' : anchor.raw.slice(0, slash + 1).toUpperCase();
+    }
+  }
+  const result: { path: string; file: T }[] = [];
+  for (const { raw, file } of list) {
+    const upper = raw.toUpperCase();
+    const parts = upper.split('/');
+    const base = parts.at(-1) ?? '';
+    const xld = parts.lastIndexOf('XLDLIBS');
+    if (xld !== -1) {
+      const rel = parts.slice(xld + 1).join('/');
+      if (rel) result.push({ path: `XLDLIBS/${rel}`, file });
+      continue;
+    }
+    const drv = parts.lastIndexOf('DRIVERS');
+    if (drv !== -1) {
+      const rel = parts.slice(drv + 1).join('/');
+      if (rel === 'ALBISND.OPL' || rel === 'ALBISND.AD') result.push({ path: `DRIVERS/${rel}`, file });
+      continue;
+    }
+    if (base === 'ALBISND.OPL' || base === 'ALBISND.AD') {
+      result.push({ path: `DRIVERS/${base}`, file });
+      continue;
+    }
+    if (flatPrefix !== undefined && upper.startsWith(flatPrefix)) {
+      const rel = upper.slice(flatPrefix.length);
+      if (rel) result.push({ path: `XLDLIBS/${rel}`, file });
+    }
+  }
+  return result;
+}
+
 export class Installation {
   private files = new Map<string, File | DataFile>();
   private drivers = new Map<string, File | DataFile>();
@@ -177,14 +227,9 @@ export class Installation {
   private timbres?: Promise<Uint8Array | undefined>;
 
   constructor(files: Iterable<File | DataFile>) {
-    for (const file of files) {
-      const path = 'path' in file && typeof file.path === 'string' ? file.path
-        : (file as File).webkitRelativePath || (file as File).name;
-      const parts = path.toUpperCase().split('/');
-      const root = parts.lastIndexOf('XLDLIBS');
-      if (root !== -1) this.files.set(parts.slice(root + 1).join('/'), file);
-      const drv = parts.lastIndexOf('DRIVERS');
-      if (drv !== -1) this.drivers.set(parts.slice(drv + 1).join('/'), file);
+    for (const { path, file } of normalizeGameFiles(files)) {
+      if (path.startsWith('XLDLIBS/')) this.files.set(path.slice(8), file);
+      else if (path.startsWith('DRIVERS/')) this.drivers.set(path.slice(8), file);
     }
     for (const name of ['MAPDATA1.XLD', 'LABDATA0.XLD', 'PALETTE0.XLD', 'PALETTE.000']) {
       if (!this.files.has(name)) throw new Error(tr(`Chybí XLDLIBS/${name}. Vyberte kořen instalace nebo složku XLDLIBS.`,

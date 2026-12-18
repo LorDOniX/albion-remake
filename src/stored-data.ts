@@ -4,7 +4,7 @@
  * installation); localStorage would hold only some 5 MB of text. The browser is asked to keep the data
  * (navigator.storage.persist), otherwise it may drop them when the disk runs short.
  */
-import { servedDataFiles, type DataFile } from './assets.ts';
+import { normalizeGameFiles, servedDataFiles, type DataFile } from './assets.ts';
 import { language, tr } from './lang.ts';
 
 // Each language (lang.ts) keeps its own installation: the Czech one in albion-data, the English one in albion-data-en.
@@ -40,19 +40,18 @@ async function transaction<T>(mode: IDBTransactionMode, work: (files: IDBObjectS
   }
 }
 
-/** The path of a picked file from XLDLIBS on (XLDLIBS/…), as assets.ts Installation finds it, or undefined. */
-function libsPath(file: File) {
-  const parts = (file.webkitRelativePath || file.name).split('/');
-  const root = parts.map(part => part.toUpperCase()).lastIndexOf('XLDLIBS');
-  return root < 0 ? undefined : parts.slice(root).join('/');
+/** Collects the canonical XLDLIBS/* and DRIVERS/ALBISND.* blobs to keep in IndexedDB. */
+export function collectStoredEntries(files: File[]) {
+  const deduped = new Map<string, Blob>();
+  for (const { path, file } of normalizeGameFiles(files)) {
+    deduped.set(path, file);
+  }
+  return Array.from(deduped, ([path, data]) => ({ path, data }));
 }
 
-/** Keeps the XLDLIBS files of a picked folder in place of any kept before. */
+/** Keeps the XLDLIBS and DRIVERS/ALBISND.* files of a picked/dropped folder or ZIP in place of any kept before. */
 export async function storeDataFiles(files: File[]) {
-  const kept = files.flatMap(file => {
-    const path = libsPath(file);
-    return path ? [{ path, data: file as Blob }] : [];
-  });
+  const kept = collectStoredEntries(files);
   if (!kept.length) return;
   const info = { files: kept.length, bytes: kept.reduce((sum, file) => sum + file.data.size, 0), savedAt: Date.now() };
   await transaction('readwrite', (store, meta) => {

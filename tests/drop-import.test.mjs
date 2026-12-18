@@ -13,6 +13,8 @@ writeFileSync(join(js, 'package.json'), '{"type":"module"}');
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', 'false',
   '--rewriteRelativeImportExtensions', '--rootDir', '.', '--outDir', js], { stdio: 'inherit' });
 const { extractZipFiles } = await import(pathToFileURL(join(js, 'src', 'drop-import.js')).href);
+const { Installation } = await import(pathToFileURL(join(js, 'src', 'assets.js')).href);
+const { collectStoredEntries } = await import(pathToFileURL(join(js, 'src', 'stored-data.js')).href);
 
 function buildZip(entries) {
   const localParts = [];
@@ -77,4 +79,29 @@ test('extractZipFiles unpacks Store and Deflate Albion archives and skips __MACO
 
 test('extractZipFiles rejects invalid data with a clear error', async () => {
   await assert.rejects(() => extractZipFiles(new Uint8Array([1, 2, 3, 4]).buffer), /zip/i);
+});
+
+test('flat ZIP without XLDLIBS/ folder and DRIVERS/ALBISND.OPL normalize cleanly for Installation and IndexedDB', async () => {
+  const dummy = new Uint8Array([1, 2, 3, 4]);
+  const opl = new Uint8Array([0x10, 0x20, 0x30]);
+  const zip = buildZip([
+    { name: 'MAPDATA1.XLD', data: dummy, method: 8 },
+    { name: 'LABDATA0.XLD', data: dummy, method: 0 },
+    { name: 'PALETTE0.XLD', data: dummy, method: 0 },
+    { name: 'PALETTE.000', data: dummy, method: 0 },
+    { name: 'ENGLISH/SYSTEXTS', data: dummy, method: 8 },
+    { name: 'ALBISND.OPL', data: opl, method: 0 },
+  ]);
+  const files = await extractZipFiles(zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength));
+  const stored = collectStoredEntries(files);
+  assert.deepEqual(stored.map(e => e.path).sort(), [
+    'DRIVERS/ALBISND.OPL',
+    'XLDLIBS/ENGLISH/SYSTEXTS',
+    'XLDLIBS/LABDATA0.XLD',
+    'XLDLIBS/MAPDATA1.XLD',
+    'XLDLIBS/PALETTE.000',
+    'XLDLIBS/PALETTE0.XLD',
+  ]);
+  const inst = new Installation(files);
+  assert.deepEqual(await inst.timbreLibrary(), opl);
 });
