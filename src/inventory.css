@@ -44,13 +44,33 @@
 .dos-caption::before, .dos-caption::after {
   content: ""; flex: 1 1 auto; height: .1em; background: currentColor; box-shadow: 1px 1px #080807;
 }
-.dos-modes { display: flex; gap: calc(2 * var(--dos-px)); }
+.dos-modes { display: flex; gap: calc(3 * var(--dos-px)); }
 .dos-control, .dos-exit, .dos-formation-slot {
   padding: 0; border: 0; border-radius: 0; background: #16151256; box-shadow: var(--dos-edge);
   color: inherit; font: inherit; text-shadow: inherit;
 }
 .dos-control:hover, .dos-control:focus-visible, .dos-control[aria-pressed="true"] { color: #fff4bd; background: #64513584; }
 .dos-modes button { flex: 1; min-width: 0; }
+/* INVLEFT.C radio buttons (I / II / III): raised stone frame when idle, dark sunken recess with shifted glyph when active. */
+.dos-modes .dos-control {
+  display: grid; place-items: center;
+  background: #1a191655; color: #f3f0ea;
+  box-shadow: 0 0 0 calc(1 * var(--dos-px)) #0d0c0a99,
+    inset calc(1 * var(--dos-px)) calc(1 * var(--dos-px)) #aaa396aa,
+    inset calc(-1 * var(--dos-px)) calc(-1 * var(--dos-px)) #151410c2;
+}
+.dos-modes .dos-control:hover:not([aria-pressed="true"]),
+.dos-modes .dos-control:focus-visible:not([aria-pressed="true"]) {
+  background: #2f2c276e; color: #fff;
+}
+.dos-modes .dos-control[aria-pressed="true"] {
+  background: #0d0c0a8c; color: #f3f0ea;
+  padding: calc(1 * var(--dos-px)) 0 0 calc(1 * var(--dos-px));
+  box-shadow: 0 0 0 calc(1 * var(--dos-px)) #0d0c0a99,
+    inset calc(1 * var(--dos-px)) calc(1 * var(--dos-px)) #0b0a08e6,
+    inset calc(-1 * var(--dos-px)) calc(-1 * var(--dos-px)) #9d988eb3,
+    inset calc(2 * var(--dos-px)) calc(2 * var(--dos-px)) #0b0a0866;
+}
 .dos-ratings { display: grid; grid-auto-rows: calc(10 * var(--dos-px)); }
 .dos-ratings > div {
   display: grid; grid-template-columns: calc(19 * var(--dos-px)) 1fr;
@@ -102,7 +122,7 @@
 .dos-lock:hover, .dos-lock:focus-visible, .dos-lock[data-drop-target],
 .dos-inventory[data-carrying] .dos-lock[data-item-recipient]:hover { background: #ffffff1c; outline: none; }
 .dos-lock:active { box-shadow: inset 1px 1px #191813b3, inset -1px -1px #8d898584; }
-.dos-resource { padding: 0; border: 0; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; }
+.dos-resource { padding: 0; border: 0; color: inherit; font: inherit; text-shadow: inherit; cursor: var(--dos-cursor, pointer); }
 .dos-resource:hover { background: #77695655; }
 .dos-chest-resource:hover { background: #77695655; }
 /* MERCHANT.C: the wares on the slab, the help line with prices and the party's whole gold. */

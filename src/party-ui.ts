@@ -837,8 +837,8 @@ export async function showParty(source: Installation, game: GameState, palette: 
   const merchant = side?.kind === 'merchant' ? side : undefined;
   // Inventory and merchant system texts; %s, %d.%u and {…} codes are filled in by sys().
   const systemTexts = new Map(await Promise.all([
-    15, 16, 17, 18, 19, 20, 52, 62, 66, 71, 72, 73, 131, 132, 184, 186, 191, 192, 193, 515, 531,
-    522, 523, 524, 525, 526, 527, 528, 529, 538, 548, 549, 550, 557, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 587, 599, 607, 669, 670, 671, 672, 673, 719, 751, 753, 754, 756,
+    15, 16, 17, 18, 19, 20, 21, 51, 52, 53, 54, 55, 56, 62, 66, 71, 72, 73, 131, 132, 184, 186, 191, 192, 193, 515, 531,
+    522, 523, 524, 525, 526, 527, 528, 529, 538, 548, 549, 550, 557, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586, 587, 599, 607, 666, 669, 670, 671, 672, 673, 677, 678, 680, 719, 751, 753, 754, 756,
   ]
     .map(async id => [id, await source.systemText(id).catch(() => '')] as const)));
   const sys = (id: number, fallback: string, ...values: (string | number)[]) => {
@@ -1014,11 +1014,13 @@ export async function showParty(source: Installation, game: GameState, palette: 
     const help = at(node('p', '', 'dos-help'), 180, 194, 180, 11);
     help.setAttribute('aria-live', 'polite');
     const hint = (target: HTMLElement, line: string, warning = false) => {
+      if (line && !target.title) target.title = line;
       target.onpointerenter = target.onfocus = () => { help.textContent = line; help.toggleAttribute('data-warning', warning); };
       target.onpointerleave = target.onblur = () => { help.textContent = ''; help.removeAttribute('data-warning'); };
     };
-    const itemHint = async (slot: HTMLButtonElement, packet: ItemPacket | undefined) => {
+    const itemHint = async (slot: HTMLButtonElement, packet: ItemPacket | undefined, emptyLabel?: string) => {
       if (packet?.item && packet.count) hint(slot, (await source.item(packet.item)).name);
+      else if (emptyLabel) hint(slot, emptyLabel);
     };
     const itemMenu = (event: MouseEvent, title: string, items: MenuItem[]) =>
       contextMenu(event.clientX, event.clientY, title, items, { dos: true, explain(reason) {
@@ -1145,9 +1147,12 @@ export async function showParty(source: Installation, game: GameState, palette: 
         held = { kind: 'resource', origin: target, key, count };
         info = `${resource.label}: ${resourceValue(key, count)}`;
       });
+      const resourceName = sys(key === 'gold' ? 51 : 53, resource.label);
+      const helpText = `${resourceName}: ${value}`;
       slot.title = `${label}: ${value}`;
       slot.setAttribute('aria-label', label);
       slot.setAttribute('aria-description', value);
+      hint(slot, helpText);
       slot.append(art.symbol(symbol), node('span', value));
       return slot;
     };
@@ -1255,6 +1260,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       dropTarget(entry, item => moveToMember(item, other), acceptsItem);
       entry.toggleAttribute('data-item-recipient', Boolean(held && held.kind !== 'resource' && acceptsItem(held)));
       entry.title = other.name;
+      hint(entry, other.name);
       onMenu(entry, async event => {
         const down = Boolean((other.stats?.conditions ?? 0) & 0x211);
         const magical = Boolean(other.stats?.spells && Object.keys(other.stats.spells).length);
@@ -1275,14 +1281,17 @@ export async function showParty(source: Installation, game: GameState, palette: 
 
     const profile = at(node('section', undefined, 'dos-profile'), 0, 0, 135, 192);
     profile.setAttribute('aria-label', MODES[mode]);
-    const modes = at(node('div', undefined, 'dos-modes'), 85, 174, 50, 15);
+    // INVLEFT.C: three 14 × 13 radio buttons (gap 3) right-aligned with the stats box (4 + 127 = 131), clear of the divider.
+    const modes = at(node('div', undefined, 'dos-modes'), 83, 175, 48, 13);
     modes.setAttribute('role', 'group');
     modes.setAttribute('aria-label', tr('Režim informací', 'Information mode'));
     ROMAN.forEach((label, index) => {
       const tab = button(label, () => run(async () => { mode = index; }), 'dos-control');
-      tab.title = MODES[index];
-      tab.setAttribute('aria-label', MODES[index]);
+      const modeTip = sys(54 + index, MODES[index]);
+      tab.title = modeTip;
+      tab.setAttribute('aria-label', modeTip);
       tab.setAttribute('aria-pressed', String(index === mode));
+      hint(tab, modeTip);
       modes.append(tab);
     });
     if (mode === 0) {
@@ -1334,8 +1343,11 @@ export async function showParty(source: Installation, game: GameState, palette: 
       profile.append(at(caption(tr('Podmínky', 'Conditions')), 4, 0, 127), at(conditions, 4, 11, 127),
         at(caption(tr('Jazyky', 'Languages')), 4, 72, 127), at(speech, 4, 82, 127),
         at(caption(sys(669, 'Dočasná kouzla')), 4, 104, 127), at(spells, 4, 114, 127, 30));
-      if (!inCombat) profile.append(
-        at(button(tr('Bojové pozice', 'Combat positions'), () => run(() => editFormation(ui.dialog, art, game)), 'dos-control'), 4, 159, 127, 13));
+      if (!inCombat) {
+        const formationButton = button(tr('Bojové pozice', 'Combat positions'), () => run(() => editFormation(ui.dialog, art, game)), 'dos-control');
+        hint(formationButton, sys(666, tr('Změnit bojové pozice', 'Change combat positions')));
+        profile.append(at(formationButton, 4, 159, 127, 13));
+      }
     }
     profile.append(modes);
 
@@ -1356,7 +1368,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       slot.dataset.place = `body:${part}`;
       slot.toggleAttribute('data-held', held?.kind === 'body' && held.member === member.id && held.slot === part);
       if (packet) dragSource(slot, { kind: 'body', member: member.id, slot: part });
-      await itemHint(slot, packet);
+      await itemHint(slot, packet, BODY[part]);
       // ITMLOGIC.C Put_item_in_character on a body slot: EQUIP_ITEM_ACTION.
       const equip = async (from: SlotRef, count?: number) => {
         if (await itemAction('equip', member.id, itemPacketAt(game, from),
@@ -1656,14 +1668,15 @@ export async function showParty(source: Installation, game: GameState, palette: 
       indicator.tabIndex = 0;
       indicator.setAttribute('role', 'img');
       indicator.setAttribute('aria-label', line);
+      indicator.title = line;
       hint(indicator, line);
     };
     const weightDisplay = node('div', `${tr('Váha', 'Weight')}: ${Math.trunc(weight / 1000)} Kg`, 'dos-indicator');
     weightDisplay.toggleAttribute('data-overweight', Boolean(stats && weight >= maxWeight));
-    indicatorHint(weightDisplay, tr(`Nesená váha: ${grams(weight)} z ${grams(maxWeight)} g`, `Carried weight: ${grams(weight)} of ${grams(maxWeight)} g`));
-    const symbolValue = (symbol: 'damage' | 'protection', label: string, value: string) => {
+    indicatorHint(weightDisplay, sys(680, tr('Nesená váha: %ld z %ld g', 'Carried weight: %ld of %ld g'), grams(weight), grams(maxWeight)));
+    const symbolValue = (symbol: 'damage' | 'protection', textId: number, fallback: string, value: string) => {
       const indicator = node('div', undefined, 'dos-indicator');
-      indicatorHint(indicator, `${label}: ${value}`);
+      indicatorHint(indicator, sys(textId, fallback, value));
       indicator.append(art.symbol(symbol), node('span', value));
       return indicator;
     };
@@ -1678,8 +1691,11 @@ export async function showParty(source: Installation, game: GameState, palette: 
       });
     };
     const exit = button('', confirmExit, 'dos-exit');
+    const exitLabel = sys(21, tr('Opustit obrazovku charakteru', 'Leave character screen'));
     exit.append(art.symbol('exit'));
-    exit.setAttribute('aria-label', tr('Zavřít inventář', 'Close inventory'));
+    exit.title = exitLabel;
+    exit.setAttribute('aria-label', exitLabel);
+    hint(exit, exitLabel);
     const layout = node('div', undefined, 'dos-inventory');
     // The picked-up item leaves its slot and follows the mouse pointer until it is put down.
     const holding = held;
@@ -1725,17 +1741,18 @@ export async function showParty(source: Installation, game: GameState, palette: 
     // INVENTO.C: in the merchant screen the party's whole gold replaces the member's gold and rations.
     const partyGold = node('div', undefined, 'dos-indicator dos-party-gold');
     if (merchant) {
-      const total = (partyTotal(game, 'gold') / 10).toFixed(1);
-      partyGold.setAttribute('role', 'img');
-      partyGold.setAttribute('aria-label', `${sys(585, 'Zlato(všechno)')}: ${total}`);
+      const totalRaw = partyTotal(game, 'gold');
+      const total = (totalRaw / 10).toFixed(1);
+      const totalTip = sys(586, tr('Celkem zlata: %ld.%u', 'Total gold: %ld.%u'), Math.floor(totalRaw / 10), totalRaw % 10);
+      indicatorHint(partyGold, totalTip);
       partyGold.append(art.symbol('gold'), node('span', sys(585, 'Zlato(všechno)')), node('span', total));
     }
     layout.append(chest ? await chestPanel(chest) : merchant ? await merchantPanel(merchant) : lock ? await lockPanel(lock) : profile,
       body, pack,
       at(caption(tr('Batoh', 'Backpack')), 281, 0, 70),
-      at(symbolValue('damage', tr('Poškození', 'Damage'), String(stats?.damage ?? 0)), 142, 180, 29, 10),
+      at(symbolValue('damage', 677, tr('Poškození: %d', 'Damage: %d'), String(stats?.damage ?? 0)), 142, 180, 29, 10),
       at(weightDisplay, 175, 180, 68, 10),
-      at(symbolValue('protection', tr('Obrana', 'Protection'), String(stats?.protection ?? 0)), 247, 180, 29, 10),
+      at(symbolValue('protection', 678, tr('Ochrana: %d', 'Protection: %d'), String(stats?.protection ?? 0)), 247, 180, 29, 10),
       ...(merchant ? [at(partyGold, 280, 141, 70, 20)] : RESOURCES.map((resource, index) =>
         at(resourceButton(member, resource, `${resource.label} · ${member.name}`), 280 + index * 35, 141, 35, 20))),
       help,
