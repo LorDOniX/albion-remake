@@ -102,7 +102,7 @@ dd { margin: 0; font: 12px var(--mono); color: var(--green); align-self: center;
   border-radius: 8px;
 }
 #map-message::backdrop { background: rgb(12 16 14 / .72); }
-.message-body { display: flex; gap: 14px; align-items: flex-start; }
+.message-body { display: flex; gap: 14px; align-items: center; }
 #message-portrait { width: 68px; height: 74px; image-rendering: pixelated; border: 1px solid #4a5448; flex-shrink: 0; }
 #message-text { flex: 1; }
 .message-emphasis { font-weight: bold; }
@@ -450,6 +450,9 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 #map-message[data-dos][data-spoken] .message-body { color: #f0cf6a; }
 #map-message[data-dos] #message-text { line-height: inherit; }
 #map-message[data-dos]:focus-visible { outline: none; }
+#map-message[data-dos]:not([data-dos-requester])[open] {
+  display: grid; align-content: center;
+}
 #map-message[data-map-overlay][open] {
   overflow: visible; display: grid; align-content: center; padding-inline: calc(5 * var(--dos-px));
   cursor: var(--dos-cursor, default);
@@ -460,10 +463,10 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 }
 .dos-message-click[data-corner] { left: auto; right: 0; transform: translate(10%, -35%); }
 
-/* The DOS text window with a speaker: the small portrait (34 × 37) on the left, the text beside it. */
-#map-message[data-dos] .message-body { display: flex; gap: calc(8 * var(--dos-px)); align-items: flex-start; }
+/* The DOS text window with a speaker (TEXTWIN.C): the small portrait (34 × 37) vertically centred on the left, the text beside it. */
+#map-message[data-dos] .message-body { display: flex; gap: calc(8 * var(--dos-px)); align-items: center; }
 #map-message[data-dos] #message-portrait {
-  width: calc(34 * var(--dos-px)); height: calc(37 * var(--dos-px)); margin: calc(2 * var(--dos-px)) 0 0 calc(4 * var(--dos-px));
+  width: calc(34 * var(--dos-px)); height: calc(37 * var(--dos-px)); margin: 0 0 0 calc(4 * var(--dos-px));
   border: 0; box-shadow: inset -1px -1px #8d898584;
 }
 #map-message[data-dos] #message-text {
@@ -478,10 +481,17 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 #map-message[data-dos][data-script] { width: var(--dos-width); }
 #map-message[data-dos][data-script] #message-text { padding: 0; max-height: calc(150 * var(--dos-px)); }
 
-/* Choices in a text window (conversation topics, items): lines of text under the speech, gold under the mouse. */
+/* Choices in a text window (conversation topics, items): portrait vertically centred on the left, text and choices beside it. */
+#map-message[data-dos-choices][open] {
+  grid-template-columns: auto minmax(0, 1fr); column-gap: calc(8 * var(--dos-px));
+}
+#map-message[data-dos-choices] .message-body { display: contents; }
+#map-message[data-dos-choices] #message-portrait { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+#map-message[data-dos-choices] #message-text { grid-column: 2; grid-row: 1; margin-bottom: 0; }
 #map-message[data-dos-choices] #message-actions {
-  display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: calc(4 * var(--dos-px)) 0 0;
-  padding-left: calc(46 * var(--dos-px));
+  grid-column: 2; grid-row: 2;
+  display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: calc(4 * var(--dos-px)) 0 1em;
+  padding-left: 0;
 }
 #map-message[data-dos-choices] #message-actions button {
   padding: 0 calc(2 * var(--dos-px)); text-align: left; font: inherit; color: #f3f0ea; background: none; border: 0;
