@@ -13,7 +13,8 @@ import { ADD_NEXT_ICON, canStep2D, collision2D, npcSpriteKey, overlayAt, TILE_DI
 const FRAME_MS = 50;
 const KEYS = new Set(['KeyW', 'ArrowUp', 'KeyD', 'ArrowRight', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft']);
 const WALK = [1, 0, 1, 2];
-const PARTY_WALK = [1, 2, 1, 0];
+// Start on a stride frame and return to standing (1) on every odd phase so every 16 px tile step finishes on frame 1.
+const PARTY_WALK = [2, 1, 0, 1];
 // 2D_PATH.C keeps the walking distance at 150% of the resting distance, measured along the path in pixels.
 const TRAIL_HISTORY = 256;
 type TrailSegment = {
@@ -455,7 +456,7 @@ export class MapScene2D {
   }
 
   /** Make_2D_move: the party takes the new square at once and the step is animated; events run after any success. */
-  private move(direction: number, now: number) {
+  private move(direction: number, now: number, stepSince = now) {
     const world = this.world;
     if (!world || this.halted || this.step || now < this.turnedAt + FRAME_MS) return;
     // MAP.C Before_move: an overweight member keeps the party from moving at all.
@@ -480,7 +481,7 @@ export class MapScene2D {
       const { x, z, yaw } = this.pose;
       const end = start + TILE_SIZE * Math.max(Math.abs(x - fromX), Math.abs(z - fromZ));
       const segment = { start, end, fromX, fromZ, x, z, yaw, state: STANDING_STATE };
-      if (animated) this.step = { segment, since: now };
+      if (animated) this.step = { segment, since: stepSince };
       this.trail.unshift(segment);
       while (this.trail.at(-1)!.end < start - TRAIL_HISTORY) this.trail.pop();
     }
@@ -536,10 +537,18 @@ export class MapScene2D {
       return;
     }
     this.npcs.tick(time, this.paused);
-    if (this.step && this.live() && time >= this.step.since + this.moveMs()) this.step = undefined;
+    if (this.step && this.live() && this.step.since > time) this.step.since = time;
+    let finishedAt: number | undefined;
+    if (this.step && this.live() && time >= this.step.since + this.moveMs()) {
+      finishedAt = this.step.since + this.moveMs();
+      this.step = undefined;
+    }
     if (!this.step && !this.halted) {
       const direction = this.heldDirection();
-      if (direction !== undefined) this.move(direction, time);
+      if (direction !== undefined) {
+        const since = finishedAt !== undefined ? Math.max(finishedAt, time - this.moveMs() + 1) : time;
+        this.move(direction, time, since);
+      }
     }
     if (!this.halted) this.npcs.arrivals(this.world.map, this.onNpcStep);
     const world = this.world;
@@ -551,8 +560,11 @@ export class MapScene2D {
     const elapsed = Math.max(0, time - (this.lastTrailTick ?? time));
     this.lastTrailTick = time;
     const speed = TILE_SIZE / this.moveMs();
+    const distancePerFrame = speed * FRAME_MS;
+    // Two DOS frames per animation phase (8 px big, 4 px small): 2 or 4 phases per 16 px tile, ending cleanly on frame 1.
+    const strideAlign = 4 * distancePerFrame;
     // 2D_PATH.C: each member follows 4 × _2D_scale pixels behind the one before, walking or not.
-    const restingGap = 4 * speed * FRAME_MS;
+    const restingGap = 4 * distancePerFrame;
     const gap = restingGap;
     const followers = this.world?.followers.length ?? 0;
     this.trailMembers.length = Math.min(this.trailMembers.length, followers + 1);
@@ -562,18 +574,19 @@ export class MapScene2D {
       const member = this.trailMembers[index] ??= {
         distance: index === 0 ? target : predecessor - restingGap, stride: 0, walking: false,
       };
-      const advanced = index === 0 ? target - member.distance
-        : Math.max(0, Math.min(target - member.distance, elapsed * speed));
+      const remaining = target - member.distance;
+      const advanced = index === 0 ? remaining : Math.max(0, Math.min(remaining, elapsed * speed));
       member.distance += advanced;
       member.stride += advanced;
-      if (this.live()) member.walking = advanced > 0.001;
+      if (this.live()) member.walking = index === 0 ? Boolean(this.step) : remaining - advanced > 0.001;
+      if (!member.walking) member.stride = Math.round(member.stride / strideAlign) * strideAlign;
       predecessor = member.distance;
     }
   }
 
   private walkFrame(member: TrailMember) {
-    const distancePerFrame = TILE_SIZE / this.moveMs() * FRAME_MS;
-    return member.walking ? PARTY_WALK[Math.floor(member.stride / distancePerFrame / 3) % PARTY_WALK.length] : 1;
+    const phaseDistance = 2 * TILE_SIZE / this.moveMs() * FRAME_MS;
+    return member.walking ? PARTY_WALK[Math.floor(member.stride / phaseDistance) % PARTY_WALK.length] : 1;
   }
 
   private trailPose(distance: number) {
@@ -595,7 +608,7 @@ export class MapScene2D {
     renderer.begin(width, height, pixelScale, BACKGROUND);
 
     const now = this.live() ? time : this.pausedAt;
-    const fraction = this.step ? Math.max(0, Math.min(1, (now - this.step.since) / this.moveMs())) : 1;
+    const fraction = this.step ? Math.max(0, Math.min(1 - 1e-6, (now - this.step.since) / this.moveMs())) : 1;
     const segment = this.trail[0];
     const distance = segment.start + (segment.end - segment.start) * fraction;
     this.updateTrail(now, distance);
