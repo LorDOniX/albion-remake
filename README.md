@@ -55,20 +55,20 @@ Open the URL printed by Vite (usually `http://127.0.0.1:5173/`).
 
 ### Loading Your Game Files
 
-1. **In the browser (easiest — works in both dev and static production builds):**
-   Click **Choose game folder** on the title screen and select your Albion installation folder (or `XLDLIBS/` directly; selecting the root installation folder also loads `DRIVERS/ALBISND.OPL` for OPL2 FM music). Files (~89 MB) are cached locally in IndexedDB for subsequent visits.
+1. **In the browser (easiest — works on GitHub Pages, static builds, and dev):**
+   **Drag & drop** your Albion game folder or a `.zip` archive onto the title screen (or click **Choose game folder** / **Choose .zip archive**). Both full installations (`XLDLIBS` + `DRIVERS/ALBISND.OPL`) and flat `XLDLIBS` folders/ZIPs are supported. Files (~89 MB) stay locally in IndexedDB and are never uploaded.
 2. **Automatically during development (`npm run dev`):**
    - Put the English installation in `game-en/` (or pass `ALBION_DATA_EN=/path/to/albion npm run dev`).
    - Put the Czech installation in `original-game-czech-language/` (or pass `ALBION_DATA=/path/to/albion npm run dev`).
 
-### Production Build
+### Production Build & GitHub Pages
 
 ```sh
 npm run build
 npx vite preview
 ```
 
-The output in `dist/` is completely static and can be hosted on any web server (cannot be opened directly via `file://`). Optional folders (`hd/`, `videos/`, `music/`, `fonts/`) go next to `dist/index.html`.
+The output in `dist/` is completely static (including the bundled 24 AI portraits in `dist/hd/portraits/`) and includes a GitHub Actions workflow ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)) for automatic **GitHub Pages** deployment (enable *Settings → Pages → Source: GitHub Actions*). Optional folders (`hd/` texture atlas, `videos/`, `music/`, `fonts/`) go next to `dist/index.html`.
 
 For a **private** self-hosted server where players don't need to pick a folder, you can place `XLDLIBS` (and `DRIVERS/ALBISND.OPL`) into `dist/game-data-en/` (English) or `dist/game-data/` (Czech) and generate a manifest:
 

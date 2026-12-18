@@ -65,7 +65,7 @@ function serveData(middlewares: Connect.Server, route: string, folder: string) {
   });
 }
 
-// Build only: emits optional server.htaccess and PWA static files (manifest, icon, service worker) into dist/.
+// Build only: emits optional server.htaccess, PWA static files, and bundled AI HD portraits into dist/.
 function serverHtaccess(): Plugin {
   return {
     name: 'albion-server-htaccess',
@@ -77,6 +77,17 @@ function serverHtaccess(): Plugin {
       }
       for (const name of ['manifest.webmanifest', 'icon.svg', 'sw.js']) {
         this.emitFile({ type: 'asset', fileName: name, source: readFileSync(resolve('public', name), 'utf8') });
+      }
+      const portraitsDir = resolve('hd/portraits');
+      if (existsSync(portraitsDir)) {
+        for (const entry of readdirSync(portraitsDir, { withFileTypes: true })) {
+          if (!entry.isFile() || entry.name.startsWith('.')) continue;
+          this.emitFile({
+            type: 'asset',
+            fileName: `hd/portraits/${entry.name}`,
+            source: readFileSync(join(portraitsDir, entry.name)),
+          });
+        }
       }
     },
   };
