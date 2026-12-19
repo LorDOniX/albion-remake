@@ -6,7 +6,8 @@ import { animationTick, cyclePalette } from './lighting.ts';
 import { NpcClock, OBJECT_NPC, type MapNpc } from './npcs.ts';
 import { TICK_MS_2D_BIG, TICK_MS_2D_SMALL } from './party.ts';
 import type { EventProgress, ViewPose } from './state.ts';
-import { bigGuy, MOVE_DIRECTIONS, PartyPathRing, SLEEPING1_STATE, SLEEPING2_STATE, STANDING_STATE, targetView, tryMove2D } from './movement2d.ts';
+import { bigGuy, canNpcStep2D, MOVE_DIRECTIONS, SLEEPING1_STATE, SLEEPING2_STATE, STANDING_STATE, targetView,
+  tileState2D, tryMove2D } from './movement2d.ts';
 import { ADD_NEXT_ICON, canStep2D, collision2D, npcSpriteKey, overlayAt, TILE_DIRECTIONS, TILE_SIZE, TILE_SOLID, underlayAt, type World2D } from './tiles.ts';
 
 // One frame of the 2D main loop (MIN_2D_DISPLAY_TICKS 3 at 60 ticks; measured 20 frames a second in DOS).
@@ -62,7 +63,6 @@ export class MapScene2D {
   /** HD pack (hd.ts) for the images it has, drawn at the screen's resolution. */
   private hd?: HdPack;
   private trail: TrailSegment[] = [];
-  private pathRing = new PartyPathRing(512);
   private trailMembers: TrailMember[] = [];
   private lastTrailTick?: number;
   private scriptedNpcs = new Map<number, { x: number; y: number; fromX: number; fromY: number; since: number }>();
@@ -104,17 +104,28 @@ export class MapScene2D {
     private onSpecialItems: (palette: Uint8Array, watching: () => boolean, time: number) => void,
   ) {
     this.npcs = new NpcClock(progress);
-    this.npcs.walkable = (x, y, toX, toY) => {
+    this.npcs.walkable = (x, y, toX, toY, chasing, slot) => {
       const world = this.world;
       if (!world) return false;
       const party = this.position();
-      const free = (tx: number, ty: number) => !(tx === party.x && ty === party.y) && !this.npcAt(tx, ty);
-      const step = (fx: number, fy: number, tx: number, ty: number) => {
-        const direction = TILE_DIRECTIONS.findIndex(([dx, dy]) => dx === tx - fx && dy === ty - fy);
-        return canStep2D(world, fx - 1, fy - 1, direction) && free(tx, ty);
+      const big = bigGuy(world);
+      // 2D_COLL.C Check_2D_NPC_collision leaves party collision disabled for chasing NPCs so they can reach the
+      // party's square and trigger Check_for_NPC_reaction (e.g. Rainer in Toronto). On big-guy maps, both NPCs
+      // and the party span two horizontal squares (x and x + 1).
+      const free = (tx: number, ty: number) => {
+        if (!chasing && ty === party.y && (big ? Math.abs(tx - party.x) <= 1 : tx === party.x)) return false;
+        return !world.map.npcs.some(npc => {
+          if (npc.slot === slot || !world.npcSprites.has(npcSpriteKey(npc))) return false;
+          const p = this.npcs.position(world.map.id, npc);
+          if (!p || Math.round(p.y) !== ty) return false;
+          const nx = Math.round(p.x);
+          return big ? Math.abs(nx - tx) <= 1 : nx === tx;
+        });
       };
+      const step = (fx: number, fy: number, tx: number, ty: number) => canNpcStep2D(world, fx, fy, tx, ty) && free(tx, ty);
       // A diagonal step needs a free corner on the way, like Try_2D_move checking both axes.
-      return toX === x || toY === y ? step(x, y, toX, toY) : step(x, y, toX, y) && step(toX, y, toX, toY);
+      return toX === x || toY === y ? step(x, y, toX, toY)
+        : (step(x, y, toX, y) && step(toX, y, toX, toY)) || (step(x, y, x, toY) && step(x, toY, toX, toY));
     };
     // NPCS.C Check_line_of_sight in 2D: cities and interiors always in sight, elsewhere up to 10 squares; not in scripts.
     this.npcs.chase2D = {
@@ -343,8 +354,6 @@ export class MapScene2D {
     this.trail = [{ start: -TRAIL_HISTORY, end: 0,
       fromX: pose.x - dx * TRAIL_HISTORY / TILE_SIZE, fromZ: pose.z - dz * TRAIL_HISTORY / TILE_SIZE,
       x: pose.x, z: pose.z, yaw: pose.yaw, state: this.state }];
-    this.pathRing.reset({ x: pose.x - dx * 6, z: pose.z - dz * 6, yaw: pose.yaw, state: this.state });
-    this.pathRing.recordMove({ x: pose.x, z: pose.z, yaw: pose.yaw, state: this.state }, TILE_SIZE);
     this.trailMembers = [];
     this.lastTrailTick = undefined;
   }
@@ -533,6 +542,7 @@ export class MapScene2D {
       return;
     }
     if (this.menuOpen) {
+      this.npcs.tick(time, true);
       this.lastTrailTick = time;
       return;
     }
@@ -578,7 +588,11 @@ export class MapScene2D {
       const advanced = index === 0 ? remaining : Math.max(0, Math.min(remaining, elapsed * speed));
       member.distance += advanced;
       member.stride += advanced;
-      if (this.live()) member.walking = index === 0 ? Boolean(this.step) : remaining - advanced > 0.001;
+      if (this.live() && (index === 0 || elapsed > 0)) {
+        member.walking = index === 0
+          ? Boolean(this.step)
+          : remaining - advanced > 0.001 || (advanced > 0.001 && Boolean(this.step));
+      }
       if (!member.walking) member.stride = Math.round(member.stride / strideAlign) * strideAlign;
       predecessor = member.distance;
     }
@@ -612,10 +626,10 @@ export class MapScene2D {
     const segment = this.trail[0];
     const distance = segment.start + (segment.end - segment.start) * fraction;
     this.updateTrail(now, distance);
-    const leader = this.step ? positionOnTrail(this.step.segment, fraction) : { ...this.pose, state: this.state };
-    this.pathRing.recordMove({ x: leader.x, z: leader.z, yaw: leader.yaw, state: leader.state }, TILE_SIZE);
-    // The leader on whole map pixels first: rounding the two axes of the view on their own (half the width and half the
-    // height differ in their fraction) moved them on in different frames, so a diagonal step wobbled.
+    // Snap both leader and followers to whole pixels along the same trail distance so followers stay pixel-locked
+    // to the camera instead of jittering by ±1 px against it on high-refresh or fractional frames.
+    const snapped = Math.round(distance);
+    const leader = this.step ? this.trailPose(snapped) : { ...this.pose, state: this.state };
     const x = Math.round(leader.x * TILE_SIZE);
     const y = Math.round(leader.z * TILE_SIZE);
     const origin = (position: number, view: number, size: number) =>
@@ -715,13 +729,14 @@ export class MapScene2D {
     if (this.scriptView?.partyVisible !== false) actor(PARTY_KEY, sprite, frame, x, y, this.state);
     for (let i = 0; this.scriptView?.partyVisible !== false && i < world.followers.length; i++) {
       const member = this.trailMembers[i + 1];
-      const behind = Math.max(0, (this.trailMembers[0]?.distance ?? distance) - member.distance);
-      const position = behind > 0 ? this.pathRing.at(behind) : this.trailPose(member.distance);
+      const behind = Math.round(Math.max(0, (this.trailMembers[0]?.distance ?? distance) - member.distance));
+      const position = this.trailPose(snapped - behind);
       const facing = (Math.round(-position.yaw / (Math.PI / 2)) % 4 + 4) % 4;
       const art = world.followers[i];
       actor(followerKey(i), art, Math.min(art.frames.length - 1, facing * 3 + this.walkFrame(member)),
-        position.x * TILE_SIZE, position.z * TILE_SIZE, position.state);
+        Math.round(position.x * TILE_SIZE), Math.round(position.z * TILE_SIZE), position.state);
     }
+    const big = bigGuy(world);
     for (const npc of map.npcs) {
       const p = this.glide(npc.slot, this.npcs.position(map.id, npc), time);
       const key = npcSpriteKey(npc);
@@ -733,9 +748,10 @@ export class MapScene2D {
           || sy + TILE_SIZE < top || sy - art.height > top + height) continue;
       const d = (Math.round(-p.yaw / (Math.PI / 2)) % 4 + 4) % 4;
       const f = art.frames.length >= 12
-        ? d * 3 + (p.walking ? WALK[Math.floor(time / 80) % 4] : 1)
+        ? d * 3 + (p.walking ? WALK[Math.floor(time / 100) % 4] : 1)
         : Math.floor(time / 160) % art.frames.length;
-      actor(npcKey(key), art, f, sx, sy);
+      const state = big && !p.walking ? tileState2D(world, Math.round(p.x), Math.round(p.y)) : STANDING_STATE;
+      actor(npcKey(key), art, f, sx, sy, state);
     }
     raised.sort((a, b) => a.position - b.position || Number(a.object) - Number(b.object) || a.y - b.y || a.x - b.x)
       .forEach(drawable => drawable.draw());

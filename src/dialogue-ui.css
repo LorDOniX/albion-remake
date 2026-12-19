@@ -45,21 +45,27 @@
 /* The dialogue window: see-through, the partner's words in gold, justified like the original's text. */
 .dos-dialogue-window { padding: calc(3 * var(--dos-px)); }
 .dos-dialogue-window[hidden], .dos-dialogue-text[hidden] { display: none; }
+.dos-dialogue-click {
+  display: none; position: absolute; right: calc(-5 * var(--dos-px)); bottom: calc(-7 * var(--dos-px));
+  width: calc(18 * var(--dos-px)); height: auto; image-rendering: pixelated; pointer-events: none; z-index: 2;
+}
+.dos-dialogue[data-waiting]:not(:has(.dos-dialogue-interjection)) .dos-dialogue-click { display: block; }
 .dos-dialogue-text {
   margin: 0; max-height: 100%; overflow: hidden; white-space: pre-line; color: #f0cf6a;
   text-align: justify; text-align-last: left;
 }
 .dos-dialogue-text[data-align="center"] { text-align: center; text-align-last: center; }
-/* FONT.H ink palette (0–8): SHADOW, SILVER, GOLD, BRONZE, GREEN, ORANGE, RED, WHITE, GREY. */
+/* FONT.C Text_colours[][7] + PALETTE.000 (0–8): in DOS, ink 6 ("RED_TEXT") maps shades 1–4 to palette 219/220/208
+ * (#ffe373/#e7c333/#e79713), which renders golden yellow, not red (same as inventory.css .dos-spell-count[data-red]). */
 .dos-dialogue-text [data-ink="0"], .dos-dialogue-text [data-ink="000"] { color: #2b2926; }
 .dos-dialogue-text [data-ink="1"], .dos-dialogue-text [data-ink="001"] { color: #f3f0ea; }
 .dos-dialogue-text [data-ink="2"], .dos-dialogue-text [data-ink="002"] { color: #f0cf6a; }
-.dos-dialogue-text [data-ink="3"], .dos-dialogue-text [data-ink="003"] { color: #d49b54; }
-.dos-dialogue-text [data-ink="4"], .dos-dialogue-text [data-ink="004"] { color: #7be07b; }
-.dos-dialogue-text [data-ink="5"], .dos-dialogue-text [data-ink="005"] { color: #f09a42; }
-.dos-dialogue-text [data-ink="6"], .dos-dialogue-text [data-ink="006"] { color: #f06858; }
+.dos-dialogue-text [data-ink="3"], .dos-dialogue-text [data-ink="003"] { color: #e5ceb6; }
+.dos-dialogue-text [data-ink="4"], .dos-dialogue-text [data-ink="004"] { color: #e8ce50; }
+.dos-dialogue-text [data-ink="5"], .dos-dialogue-text [data-ink="005"] { color: #e6ac2f; }
+.dos-dialogue-text [data-ink="6"], .dos-dialogue-text [data-ink="006"] { color: #f0b838; }
 .dos-dialogue-text [data-ink="7"], .dos-dialogue-text [data-ink="007"] { color: #ffffff; }
-.dos-dialogue-text [data-ink="8"], .dos-dialogue-text [data-ink="008"] { color: #a8a49c; }
+.dos-dialogue-text [data-ink="8"], .dos-dialogue-text [data-ink="008"] { color: #9b9fa3; }
 /* A party member cutting in: a darkened window over the top with the speaker's portrait and words, both centred
  *  in its height. */
 .dos-dialogue-interjection {
@@ -109,3 +115,4 @@
   box-shadow: inset 1px 1px #aaa396aa, inset -1px -1px #151410c2;
 }
 .dos-dialogue-word-input:hover, .dos-dialogue-word-input:focus-visible { background: #8d8e9370; outline: none; }
+.dos-dialogue-transfer { z-index: 4; pointer-events: none; image-rendering: pixelated; }

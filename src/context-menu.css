@@ -29,11 +29,11 @@
 .context-menu[data-dos]::before { left: -.36em; top: -.36em; }
 .context-menu[data-dos]::after { right: -.36em; bottom: -.36em; }
 .context-menu[data-dos] .context-title {
-  margin: 0 -.45em .3em; padding: .05em .7em .25em; color: #fff; font: inherit; font-size: 1.12em;
+  margin: 0 -.45em .3em; padding: calc(.05em + 2px) .7em max(0px, calc(.25em - 2px)); color: #fff; font: inherit; font-size: 1.12em;
   font-weight: 700; letter-spacing: .03em; border-bottom: .14em solid #e0b850; text-shadow: .1em .1em #000;
 }
 .context-menu[data-dos] button {
-  justify-content: center; margin-top: .22em; padding: .14em .8em; border-radius: 0;
+  justify-content: center; margin-top: .22em; padding: calc(.14em + 2px) .8em max(0px, calc(.14em - 1px)); border-radius: 0;
   background: #1c1b1938; box-shadow: var(--dos-edge); white-space: nowrap; cursor: var(--dos-cursor, pointer);
 }
 .context-menu[data-dos] button[data-tone="gold"] { color: #f8d467; }

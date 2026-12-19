@@ -1012,7 +1012,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
     };
 
     // CONTROL.C Help_line_object: details of the highlighted inventory element.
-    const help = at(node('p', '', 'dos-help'), 180, 194, 180, 11);
+    const help = at(node('p', '', 'dos-help'), 180, 196, 180, 11);
     help.setAttribute('aria-live', 'polite');
     const hint = (target: HTMLElement, line: string, warning = false) => {
       if (line && !target.title) target.title = line;
@@ -1759,7 +1759,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       help,
       at(exit, 289, 171, 56, 17),
       at(people, 4, 194, 174, 44),
-      at(node('p', info, 'dos-notice'), 184, 207, 172, 27), carried, dragPreview);
+      at(node('p', info, 'dos-notice'), 184, 210, 172, 27), carried, dragPreview);
     ui.content.replaceChildren(layout);
     const lootGrid = layout.querySelector<HTMLElement>('.dos-loot-grid');
     if (lootGrid) {
@@ -1835,7 +1835,12 @@ async function textWindow(host: HTMLDialogElement, uiPalette: Uint8Array, text: 
   popup.append(node('p', text), mouse);
   popup.onclick = () => popup.close();
   popup.onkeydown = event => {
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); popup.close(); }
+    if (event.repeat) return;
+    if (['Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      popup.close();
+    }
   };
   await inventoryModal(host.open ? host : document.body, popup, text);
 }

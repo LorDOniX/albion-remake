@@ -133,6 +133,22 @@ export function bigGuy(world: World2D) {
   return ![1, 2, 4].includes(world.map.layoutId);
 }
 
+/** 2D_MAP.C / NPCS.C: the sitting/sleeping state of a 2D map square (bits 23–26 of Get_location_status). */
+export function tileState2D(world: World2D, x: number, y: number) {
+  return stateAt({ world, big: bigGuy(world), npcAt: () => false }, x, y);
+}
+
+/** 2D_COLL.C Movement_check_2D for wandering/chasing NPCs: big guys need both (x, y) and (x + 1, y) open,
+ *  plus no wall between them when moving vertically, and neither foot may step onto a seat. */
+export function canNpcStep2D(world: World2D, fx: number, fy: number, tx: number, ty: number) {
+  const dx = tx - fx, dy = ty - fy;
+  if (!dx && !dy) return true;
+  const c: Context = { world, big: bigGuy(world), npcAt: () => false };
+  if (!c.big) return doCheck(c, fx, fy, dx, dy);
+  if (!doCheck(c, fx, fy, dx, dy) || !doCheck(c, fx + 1, fy, dx, dy)) return false;
+  return !dy || extraVertical(c, tx, ty);
+}
+
 /** Make_2D_move for the party on a 2D map; `npcAt` tells where NPCs stand (Check_2D_NPC_collision). */
 export function tryMove2D(world: World2D, move: Move2D, direction: number, npcAt: (x: number, y: number) => boolean): Moved2D {
   const work: Work = { ...move, direction, dx: 0, dy: 0, slid: false, dontSuck: false };

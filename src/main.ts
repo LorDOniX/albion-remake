@@ -1,6 +1,7 @@
 import './style.css';
-import { servedDataFiles, Installation, rgba, type IndexedImage, type ItemPacket, type Loot } from './assets.ts';
+import { indexedImage, servedDataFiles, Installation, rgba, type IndexedImage, type ItemPacket, type Loot } from './assets.ts';
 import { dosCursor, interfaceArtHd } from './interface-art.ts';
+import { INVENTORY_SYMBOLS } from './inventory-symbols.ts';
 import { AUTOMAP_SHOW_ALL, exploreAutomap, openAutomap } from './automap.ts';
 import { COMBAT_SONG, GAME_OVER_SONG, GameAudio, LocatedSounds, mapSongs, MusicPlayer } from './audio.ts';
 import { ALWAYS_LIGHT, CHANGING_LIGHT, dayBlending, FULL_LIGHT_SHADE, lightState, lightStrength, mapPalette, nightPalette, targetShadeFactor } from './lighting.ts';
@@ -99,6 +100,8 @@ let eventState = new MapEventState(game.events);
 let loading = false;
 let runningEvent = false;
 let menuOpen = false;
+// TEXTWIN.C / BOOLREQ.C / INPUTNR.C: modal text windows and requesters over the map freeze animations like the menu.
+let modalOpen = 0;
 // 2D_MAP.C Select_M2 / 3D_MAP.C Select_M3: while the right button is held to choose a square, the map stands still.
 let selectingSquare = false;
 let retreatDelay = 0;
@@ -139,13 +142,14 @@ function updateControls() {
   openLoadButton.disabled = busy || !installation;
   element<HTMLButtonElement>('import-dos-save').disabled = busy || !installation;
   partyButton.disabled = busy || !game.party?.length;
-  const halted = busy || defeated || menuOpen || selectingSquare || !playing;
+  const frozen = menuOpen || modalOpen > 0;
+  const halted = busy || defeated || frozen || selectingSquare || !playing;
   automapButton.hidden = world?.kind !== '3d' || !scene;
   automapButton.disabled = automapCanvas.hidden && halted;
   scene3D?.setPaused(halted || scene !== scene3D);
   scene2D?.setPaused(halted || scene !== scene2D);
-  scene3D?.setMenuOpen(menuOpen);
-  scene2D?.setMenuOpen(menuOpen);
+  scene3D?.setMenuOpen(frozen);
+  scene2D?.setMenuOpen(frozen);
 }
 
 const REST_LABELS = { wait: tr('Čekat', 'Wait'), camp: tr('Tábořit', 'Camp') };
@@ -880,7 +884,7 @@ function playerStep(position: Spawn) {
       const { map } = world, source = installation;
       const start = eventState.npcStart(map, npc, STEP);
       if (start !== undefined) {
-        void runActivity(() => eventState.run(map, start, position, mapEffects(source, map), { x, y, trigger: STEP }));
+        void runActivity(() => eventState.run(map, start, position, mapEffects(source, map), { x, y, trigger: STEP, npc: npc.slot }));
         return;
       }
     }
@@ -903,7 +907,9 @@ function npcStep(target: Spawn, slot: number) {
       && Math.hypot(target.x - position.x, target.y - position.y) <= (bigGuy(world) ? 2 : 1)
       && startNpcEncounter(npc, position)) return true;
   const step = npc?.activates ? eventState.find(map, target.x, target.y, NPC_STEP) : undefined;
-  const own = npc && npc.type !== 2 && target.x === position.x && target.y === position.y
+  const onParty = (target.x === position.x && target.y === position.y)
+    || (world.kind === '2d' && bigGuy(world) && target.x === position.x + 1 && target.y === position.y);
+  const own = npc && npc.type !== 2 && onParty
     ? eventState.npcStart(map, npc, STEP) : undefined;
   if (step === undefined && own === undefined) return true;
   void runActivity(async () => {
@@ -942,7 +948,7 @@ async function reloadWorld(source: Installation, mapId: number) {
   if (world && world.map.id !== mapId) return;
   if (next.kind === '2d') scene2D?.refresh(next);
   else scene3D?.refresh(next);
-  void applyLight();
+  await applyLight(true);
   updateMapPanels(next);
   if (scene) {
     const { x, z, yaw } = scene.getPose();
@@ -1202,7 +1208,10 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
     messageDialog.style.setProperty('--dos-height', `${box.height * unit}px`);
   }
   const proceed = (event: Event) => {
-    if (event instanceof KeyboardEvent && !['Enter', ' ', 'Escape'].includes(event.key)) return;
+    if (event instanceof KeyboardEvent) {
+      if (event.repeat || !['Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.stopPropagation();
+    }
     event.preventDefault();
     const line = parseFloat(getComputedStyle(body).lineHeight) || 1;
     const more = body.scrollHeight - (body.scrollTop + body.clientHeight) > line / 2;
@@ -1215,9 +1224,11 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
   };
   if (dos && !asking) {
     messageDialog.addEventListener('click', proceed);
-    messageDialog.addEventListener('keydown', proceed);
+    window.addEventListener('keydown', proceed, true);
   }
   return new Promise<string>(resolve => {
+    modalOpen++;
+    updateControls();
     messageDialog.returnValue = '';
     messageDialog.showModal();
     body.scrollTop = 0;
@@ -1227,8 +1238,10 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
       body.scrollTop = 0;
     }
     messageDialog.addEventListener('close', () => {
+      modalOpen = Math.max(0, modalOpen - 1);
+      updateControls();
       messageDialog.removeEventListener('click', proceed);
-      messageDialog.removeEventListener('keydown', proceed);
+      window.removeEventListener('keydown', proceed, true);
       for (const name of ['data-dos', 'data-spoken', 'data-dos-requester', 'data-dos-choices', 'data-dos-list', 'data-map-overlay']) {
         messageDialog.removeAttribute(name);
       }
@@ -1620,8 +1633,11 @@ async function talkTo(source: Installation, id: number, member = false) {
   const leader = partyLeader(game);
   const leaderPortrait = leader?.stats?.portrait ? await portraitOf(source, leader.stats.portrait, world.palette) : undefined;
   const wordPrompt = await source.systemText(507).catch(() => '') || 'Zadej slovo:';
+  const clickIcon = interfacePalette ? interfaceArtHd('click', interfacePalette) : undefined;
   const screen = new DialogueScreen(gameScreen.querySelector<HTMLElement>('.game-frame')!,
-    { name: leader?.name ?? '', portrait: picture(leaderPortrait) }, { name: person.name, portrait: picture(portrait) });
+    { name: leader?.name ?? '', portrait: picture(leaderPortrait) }, { name: person.name, portrait: picture(portrait) }, clickIcon);
+  modalOpen++;
+  updateControls();
   try {
   await converse(source, person, game.events, {
     present: (text, choices) => {
@@ -1671,7 +1687,15 @@ async function talkTo(source: Installation, id: number, member = false) {
     },
     alterResource: (key, delta) => alterResources(game, key, delta),
     async script(script) {
-      if (world) await playCampaignScript(source, world.map, script, currentSpawn());
+      if (!world) return;
+      modalOpen = Math.max(0, modalOpen - 1);
+      updateControls();
+      try {
+        await playCampaignScript(source, world.map, script, currentSpawn());
+      } finally {
+        modalOpen++;
+        updateControls();
+      }
     },
     encounter: (group, background) => effects.encounter!(group, background),
     dismiss: (member, mode, returnSlot) => dismissFromParty(source, member, mode, returnSlot),
@@ -1685,6 +1709,20 @@ async function talkTo(source: Installation, id: number, member = false) {
       else await waitForPlayer();
     },
     equippedItems: () => (game.party ?? []).flatMap(member => member.equipment.filter(item => item.count).map(item => item.item)),
+    async transferItem(itemId, delta) {
+      await arrangeBackpacks(source, game, true);
+      const palette = await source.palette(19).catch(() => world?.palette);
+      const item = await source.item(itemId).catch(() => undefined);
+      const icon = item ? await source.itemIcon(item.icon).catch(() => undefined) : undefined;
+      if (icon && palette) await screen.transferItem(imageCanvas(icon, palette, 0), delta > 0);
+    },
+    async transferResource(key, delta) {
+      const palette = await source.palette(19).catch(() => world?.palette);
+      if (!palette) return;
+      const [width, height, encoded] = INVENTORY_SYMBOLS[key === 'gold' ? 'gold' : 'food'];
+      const pixels = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+      await screen.transferItem(imageCanvas(indexedImage(pixels, width, height, 1, false, key), palette, 0), delta > 0);
+    },
     async changeIcon(data) {
       const at = currentSpawn();
       const x = data[3] & 1 ? at.x + (data[1] << 24 >> 24) : data[1];
@@ -1697,6 +1735,8 @@ async function talkTo(source: Installation, id: number, member = false) {
     },
   }, textCast());
   } finally {
+    modalOpen = Math.max(0, modalOpen - 1);
+    updateControls();
     screen.close();
   }
   return { mapId: world?.map.id ?? mapId, position: currentSpawn() };
@@ -2010,11 +2050,19 @@ function mapEffects(source: Installation, map: World['map'], mapOverlay = false)
         const type = kind === 'store' ? STORE_ITEM_IN_CHEST_ACTION
           : junkpile ? TAKE_ITEM_FROM_JUNKPILE_ACTION : TAKE_ITEM_FROM_CHEST_ACTION;
         const { type: itemType } = await source.item(item);
-        return act(type, itemType, item, async () => { await move(); return true; });
+        const ok = await act(type, itemType, item, async () => {
+          await move();
+          (game.events.chests ??= new Map()).set(id, contents);
+          return true;
+        });
+        // An ACTION chain flushes a cloned EventProgress, detaching `contents` from `game.events.chests`.
+        (game.events.chests ??= new Map()).set(id, contents);
+        return ok;
       };
       const result = await showParty(source, game, palette, undefined, inventoryActions(source, map.flags),
         { kind: 'chest', contents, junkpile, intro, act: chestAct });
-      if (!keep) game.events.chests?.delete(id);
+      if (keep) (game.events.chests ??= new Map()).set(id, contents);
+      else game.events.chests?.delete(id);
       void showInventory();
       return result;
     },
@@ -2528,9 +2576,13 @@ async function waitHours() {
   dialog.setAttribute('aria-label', question.textContent);
   dialog.oncontextmenu = event => { event.preventDefault(); dialog.close(); };
   document.body.append(dialog);
+  modalOpen++;
+  updateControls();
   try {
     return await dialogChoice(dialog) === 'wait' ? hours.valueAsNumber : undefined;
   } finally {
+    modalOpen = Math.max(0, modalOpen - 1);
+    updateControls();
     dialog.remove();
   }
 }
@@ -2568,7 +2620,8 @@ async function wipeOut() {
 /** Wait_4_user: until the next click or key. */
 function waitForPlayer() {
   return new Promise<void>(resolve => {
-    const done = () => {
+    const done = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.repeat) return;
       window.removeEventListener('pointerdown', done, true);
       window.removeEventListener('keydown', done, true);
       resolve();
@@ -2631,11 +2684,15 @@ async function passHour(source: Installation, map: World['map'], { waiting = fal
 
 /** GAMETIME.C Wait_x_hours: the hours pass one by one, the party counting as waiting; stops if the map changes. */
 async function passHours(source: Installation, map: World['map'], hours: number, chains = true) {
-  for (let hour = 0; hour < hours && world?.map.id === map.id && !partyDefeated(); hour++) {
-    advanceTime(game, STEPS_PER_HOUR);
-    await passHour(source, map, { waiting: true, chains });
-  }
+  await batchMapChanges(source, async () => {
+    for (let hour = 0; hour < hours && world?.map.id === map.id && !partyDefeated(); hour++) {
+      advanceTime(game, STEPS_PER_HOUR);
+      await passHour(source, map, { waiting: true, chains });
+    }
+  });
   updateTime();
+  await applyLight(true);
+  scene3D?.snapShade();
 }
 
 /** CAMP.C Enter_Camp: MAKE_CAMP_ACTION without an actor goes through the event chains first (with Mellthas in the
@@ -3183,14 +3240,17 @@ let hdPack: HdPack | undefined;
 let hdOpening: Promise<HdPack | undefined> | undefined;
 
 /** HD mode: opens the pack (once) and turns the HD interface images on; false without HD mode or pack. */
-async function openHd(source: Installation) {
+async function openHd(source: Installation, warn = false) {
   if (!hdToggle.checked) return false;
+  if (warn && !hdPack) hdOpening = undefined;
   hdOpening ??= HdPack.open();
   const first = !hdPack;
   hdPack = await hdOpening;
   if (!hdPack) {
-    setStatus(tr('HD balíček nenalezen. Vytvořte ho příkazem node tools/export-hd.mjs.',
-      'HD pack not found. Create it with the command node tools/export-hd.mjs.'), true);
+    if (warn) {
+      setStatus(tr('HD balíček nenalezen. Vytvořte ho příkazem node tools/export-hd.mjs.',
+        'HD pack not found. Create it with the command node tools/export-hd.mjs.'), true);
+    }
     return false;
   }
   setInterfaceHd(hdPack, source);
@@ -3200,8 +3260,8 @@ async function openHd(source: Installation) {
 
 /** Loads the HD images of a world (its surfaces or tiles and figures) before it is shown, and turns the HD
  *  interface images on; without HD mode or pack it does nothing. */
-async function prepareHd(source: Installation, current: World) {
-  if (!await openHd(source)) return;
+async function prepareHd(source: Installation, current: World, warn = false) {
+  if (!await openHd(source, warn)) return;
   await hdPack!.preload(source, current.kind === '2d' ? MapScene2D.hdKeys(current)
     : [...current.floors.values(), ...current.walls.values(), ...current.objects.values(), ...current.background ? [current.background] : []]
       .map(surface => surface.key));
@@ -3210,7 +3270,8 @@ async function prepareHd(source: Installation, current: World) {
 hdToggle.addEventListener('change', async () => {
   rememberHd(hdToggle.checked);
   if (!hdToggle.checked) setInterfaceHd(undefined);
-  if (hdToggle.checked && installation && world) await prepareHd(installation, world);
+  if (hdToggle.checked && installation && world) await prepareHd(installation, world, true);
+  else if (hdToggle.checked && installation) await openHd(installation, true);
   if (installation) void applySlab(installation);
   scene3D?.setHd(hdToggle.checked ? hdPack : undefined);
   scene2D?.setHd(hdToggle.checked ? hdPack : undefined);
@@ -3658,7 +3719,7 @@ const clock = window.setInterval(() => {
   const now = performance.now();
   const dt = Math.min(200, Math.max(0, now - clockLast));
   clockLast = now;
-  if (document.hidden || gameScreen.hidden || menuOpen || selectingSquare || loading || runningEvent || !world || !scene
+  if (document.hidden || gameScreen.hidden || menuOpen || modalOpen > 0 || selectingSquare || loading || runningEvent || !world || !scene
     || !game.party?.length || partyDefeated()) return;
   if (clockMapId !== world.map.id) {
     clockMapId = world.map.id;

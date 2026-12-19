@@ -4,7 +4,7 @@ import { paletteTexels, type HdImage, type HdPack } from './hd.ts';
 import { INTERACTION_KEYS, MANIPULATE, type Interaction, type Spawn } from './events.ts';
 import type { EventProgress, ViewPose } from './state.ts';
 import { NpcClock, OBJECT_NPC, type MapNpc } from './npcs.ts';
-import { animationTick, cyclePalette, engineShade, nextShadeFactor, usesCycledColours, wallShadeOffset } from './lighting.ts';
+import { animationTick, cyclePalette, engineShade, nextShadeFactor, wallShadeOffset } from './lighting.ts';
 import { BLOCKS_WALKING, canStand, FIRST_WALL, visionClear, type Surface, type World3D } from './map.ts';
 import { cycledShadeTable, cyclesThroughTable, SHADE_LEVELS, shadeTable, transparentTable } from './shade-table.ts';
 
@@ -36,6 +36,13 @@ const HD_FRAGMENT = `#ifdef USE_MAP
   vec3 hdOverall = texture2D( hdPalette, hdAverage ).rgb / max( texture2D( hdBasePalette, hdAverage ).rgb, vec3( 0.004 ) );
   vec3 hdFactor = mix( hdOverall, hdNow / max( hdBase, vec3( 0.001 ) ), step( vec3( 0.03 ), hdBase ) );
   diffuseColor *= sRGBTransferEOTF( vec4( clamp( hdColour.rgb * hdFactor, 0.0, 1.0 ), hdColour.a ) );
+#endif`;
+// Original look: the colour index texture read through the shared palette texture, with alpha from map (for
+// transparent cut-outs and pickTile), so day/night and colour cycling only update the 257 × 1 palette texture.
+const INDEXED_FRAGMENT = `#ifdef USE_MAP
+  float idxColour = floor( texture2D( shadeIndexMap, vMapUv ).r * 255.0 + 0.5 );
+  vec3 idxNow = texture2D( hdPalette, vec2( ( idxColour + 0.5 ) / 257.0, 0.5 ) ).rgb;
+  diffuseColor *= sRGBTransferEOTF( vec4( idxNow, texture2D( map, vMapUv ).a ) );
 #endif`;
 const LOOK_STEP = DOS_WINDOW_HEIGHT / 4;
 // 3D_MOVE.C (MAIN.EXE 0x1dbf2..0x1e52d) at 60 Hz (MAIN.EXE 0x109e1 / 0x89834):
@@ -109,8 +116,7 @@ const DOS_ROW = 112 / (2 * 251) / 96;
 // 3DM DrawBackgroundPicture: sky colour, panorama rows 1:1 from the horizon up by its offset, floor colour below.
 const BACKGROUND_VERTEX = `varying vec2 vNdc;
 void main() { vNdc = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const BACKGROUND_FRAGMENT = `uniform sampler2D map;
-uniform sampler2D hdMap, hdIndexMap, hdPalette, hdBasePalette;
+const BACKGROUND_FRAGMENT = `uniform sampler2D hdMap, hdIndexMap, hdPalette, hdBasePalette;
 uniform bool hd;
 uniform vec2 size;
 uniform float repeats, offset, yaw, pitch, tanH, tanV, phase, dosRow, horizon;
@@ -122,12 +128,14 @@ void main() {
   float turn = (atan(vNdc.x * tanH) + phase - yaw) / 6.283185307;
   float column = mod(floor(turn * repeats * size.x), size.x);
   vec2 at = (vec2(column, floor(row)) + 0.5) / size;
-  if (!hd) { gl_FragColor = texture2D(map, at); return; }
+  float index = floor(texture2D(hdIndexMap, at).r * 255.0 + 0.5);
+  vec2 entry = vec2((index + 0.5) / 257.0, 0.5);
+  vec3 now = texture2D(hdPalette, entry).rgb;
+  if (!hd) { gl_FragColor = vec4(now, 1.0); return; }
   // HD pack: the upscaled panorama read smoothly, recoloured like the surfaces (HD_FRAGMENT).
   vec3 upscaled = texture2D(hdMap, vec2(fract(turn * repeats), row / size.y)).rgb;
-  float index = floor(texture2D(hdIndexMap, at).r * 255.0 + 0.5);
-  vec2 entry = vec2((index + 0.5) / 257.0, 0.5), average = vec2(256.5 / 257.0, 0.5);
-  vec3 now = texture2D(hdPalette, entry).rgb, base = texture2D(hdBasePalette, entry).rgb;
+  vec2 average = vec2(256.5 / 257.0, 0.5);
+  vec3 base = texture2D(hdBasePalette, entry).rgb;
   vec3 overall = texture2D(hdPalette, average).rgb / max(texture2D(hdBasePalette, average).rgb, vec3(0.004));
   gl_FragColor = vec4(clamp(upscaled * mix(overall, now / max(base, vec3(0.001)), step(vec3(0.03), base)), 0.0, 1.0), 1.0);
 }`;
@@ -166,15 +174,18 @@ export class MapScene {
   private animationFrame = 0;
   private group = new THREE.Group();
   private animations: Animation[] = [];
-  // Colour cycling (COLOURS.C): the current step and the surfaces showing cycled colours.
+  // Colour cycling (COLOURS.C): the current step; every surface reads the shared palette texture on the GPU.
   private cycleStep = 0;
-  /** Surfaces showing cycled colours: their texture, the colours of every frame and the frame on show. */
-  private cycled: { surface: Surface; texture: THREE.DataTexture; frames?: Uint8ClampedArray[]; animation?: Animation }[] = [];
-  /** HD pack (hd.ts) for the surfaces it has, with the palette in force for the HD shader and the textures it made. */
+  /** HD pack (hd.ts) for the surfaces it has, with the palette in force for all surfaces and the textures it made. */
   private hd?: HdPack;
   private hdPalette = new THREE.DataTexture(new Uint8Array(257 * 4), 257, 1);
   private hdBasePalettes = new Map<Uint8Array, THREE.DataTexture>();
   private hdTextures = new Set<THREE.Texture>();
+  // Cached HD CanvasTextures kept across same-map refresh() (e.g. EVERY_HOUR door edits) to avoid GPU re-uploads.
+  private hdCanvasTextures = new Map<HTMLCanvasElement, THREE.CanvasTexture>();
+  private hdCanvasSet = new Set<THREE.Texture>();
+  private hdCanvasMapId?: number;
+  private panes: { tintIndex: number; material: THREE.Material; table?: THREE.DataTexture }[] = [];
   private sprites: THREE.Mesh[] = [];
   private mapObjects = new Map<number, THREE.Mesh>();
   private obstacles: { x: number; z: number; halfWidth: number }[] = [];
@@ -193,6 +204,8 @@ export class MapScene {
   // palette those numbers name, how many colours shade and colour 0; shared by every shaded material.
   private shadeTarget?: number[];
   private shadeSource?: { palette: Uint8Array; key: string; table: Uint8Array };
+  private shadeCache: { palette: Uint8Array; key: string; table: Uint8Array }[] = [];
+  private usesShadeTable = false;
   // The screen behind the see-through walls (PANE_FRAGMENT), copied each frame while the original look shows them.
   private behindPanes = { value: new THREE.FramebufferTexture(1, 1) };
   private exactPanes = false;
@@ -300,13 +313,46 @@ export class MapScene {
     const current = this.palette ?? world.palette;
     if (current.length !== palette.length || current.some((value, i) => value !== palette[i])) {
       this.palette = palette;
-      this.refresh(world);
+      this.applyPalette();
     } else this.updateShadeTable();
     this.applyFog();
   }
 
+  /** Recolour every 3D surface, panorama, sky/floor, translucent pane and shade table without rebuilding the scene. */
+  private applyPalette() {
+    const world = this.world;
+    if (!world) return;
+    const palette = this.palette ?? world.palette;
+    const shown = cyclePalette(palette, world.map.paletteId, this.cycleStep);
+    this.updateHdPalette(shown);
+    this.updateBackdropColours(shown);
+    for (const pane of this.panes) {
+      const tint = pane.tintIndex * 3;
+      if (pane.material instanceof THREE.ShaderMaterial && pane.table) {
+        (pane.table.image.data as Uint8Array).set(transparentTable(palette, world.map.paletteId, pane.tintIndex));
+        pane.table.needsUpdate = true;
+        (pane.material.uniforms.paneColour.value as THREE.Vector3).set(
+          palette[tint] / 255, palette[tint + 1] / 255, palette[tint + 2] / 255);
+      } else if (pane.material instanceof THREE.MeshBasicMaterial) {
+        pane.material.color.setRGB(
+          palette[tint] / 255, palette[tint + 1] / 255, palette[tint + 2] / 255, THREE.SRGBColorSpace);
+      }
+    }
+    this.updateShadeTable();
+  }
+
+  private updateBackdropColours(shown: Uint8Array) {
+    if (!this.backdrop || !this.world) return;
+    const { skyColor, floorColor } = this.world.lab;
+    const set = (uniform: THREE.Color, index: number) => uniform.setRGB(
+      shown[index * 3] / 255, shown[index * 3 + 1] / 255, shown[index * 3 + 2] / 255, THREE.NoColorSpace);
+    set(this.backdrop.uniforms.skyColor.value as THREE.Color, skyColor);
+    set(this.backdrop.uniforms.floorColor.value as THREE.Color, floorColor);
+  }
+
   /** Make_all_shade_tables for the palette in force and the target colour (MAP.C Blend_map_palette: the labyrinth's,
-   *  black while a changing light is below night), recomputed only when either changes. */
+   *  black while a changing light is below night), skipped when every surface uses HD linear fog and cached across
+   *  day/night steps otherwise. */
   private updateShadeTable() {
     const world = this.world;
     if (!world) return;
@@ -315,13 +361,22 @@ export class MapScene {
     const mapType = (world.map.flags & 0x0c) >> 2;
     // 3D_PREP.C: cities and the wilderness shade all 256 colours, other maps the 192 of the map palette.
     const shaded = mapType === 0 || mapType === 2 ? 256 : 192;
-    const key = `${world.map.paletteId}:${target.join(',')}:${shaded}`;
-    const source = this.shadeSource;
-    if (!source || source.key !== key || source.palette.length !== palette.length || source.palette.some((value, i) => value !== palette[i])) {
-      this.shadeSource = { palette: palette.slice(), key, table: shadeTable(palette, world.map.paletteId, target, shaded) };
-    }
     this.shadeUniforms.shadeColours.value = shaded;
     this.shadeUniforms.shadeBlack.value.set(palette[0] / 255, palette[1] / 255, palette[2] / 255);
+    if (!this.usesShadeTable) return;
+    const key = `${world.map.paletteId}:${target.join(',')}:${shaded}`;
+    const samePalette = (a: Uint8Array, b: Uint8Array) =>
+      a.length === b.length && a.every((value, i) => value === b[i]);
+    const source = this.shadeSource;
+    if (!source || source.key !== key || !samePalette(source.palette, palette)) {
+      let cached = this.shadeCache.find(entry => entry.key === key && samePalette(entry.palette, palette));
+      if (!cached) {
+        cached = { palette: palette.slice(), key, table: shadeTable(palette, world.map.paletteId, target, shaded) };
+        this.shadeCache.push(cached);
+        if (this.shadeCache.length > 24) this.shadeCache.shift();
+      }
+      this.shadeSource = cached;
+    }
     this.showShadeTable();
   }
 
@@ -359,9 +414,12 @@ export class MapScene {
   }
 
   refresh(world: World3D) {
+    if (this.hdCanvasMapId !== world.map.id) {
+      this.clearHdCanvasCache();
+      this.hdCanvasMapId = world.map.id;
+    }
     this.releaseMap();
     this.world = world;
-    this.updateShadeTable();
     const { lab, map } = world;
     const height = lab.wallHeight / lab.squareSize;
     // 3D_MAP.C sets the 3DM flag for CITY_MAP (0) and WILDERNESS_MAP (2).
@@ -373,6 +431,7 @@ export class MapScene {
     this.resize();
 
     const palette = this.palette ?? world.palette;
+    this.updateHdPalette(cyclePalette(palette, map.paletteId, this.cycleStep));
     this.addBackdrop(world, palette);
     const floors = this.makeMaterials(world.floors, palette,
       id => Boolean(lab.floors[id - 1].flags & FLOOR_NO_SHADING));
@@ -380,12 +439,12 @@ export class MapScene {
       id => Boolean(lab.walls[id - FIRST_WALL].flags & WALL_NO_SHADING));
     const panes = new Map<number, THREE.Material>();
     // The original look reproduces the shade table exactly; the HD look, whose colours are no palette colours, blends.
-    this.exactPanes = !this.hd;
+    const exactPanes = !this.hd;
     for (const [id, surface] of world.walls) {
       if (!surface.translucent) continue;
       const tintIndex = lab.walls[id - FIRST_WALL].transparentIndex;
       const tint = tintIndex * 3;
-      if (this.exactPanes) {
+      if (exactPanes) {
         const table = byteTexture(transparentTable(palette, map.paletteId, tintIndex), 256, 1);
         this.hdTextures.add(table);
         const material = new THREE.ShaderMaterial({
@@ -398,6 +457,7 @@ export class MapScene {
           transparent: true, depthWrite: false, blending: THREE.NoBlending,
         });
         panes.set(id, material);
+        this.panes.push({ tintIndex, material, table });
         this.materials.add(material);
         continue;
       }
@@ -418,10 +478,14 @@ export class MapScene {
           'if (texture2D(map, vMapUv).a > 0.5) discard;');
       };
       panes.set(id, material);
+      this.panes.push({ tintIndex, material });
       this.materials.add(material);
     }
+    this.exactPanes = exactPanes && panes.size > 0;
+    if (this.exactPanes) this.usesShadeTable = true;
     const objects = this.makeMaterials(world.objects, palette,
       id => Boolean(lab.objects[id - 1].flags & OBJECT_NO_SHADING));
+    this.updateShadeTable();
     const batches = new Map<THREE.Material, { positions: number[]; uv: number[]; shades: number[]; indices: number[]; cells: number[] }>();
     const quad = (material: THREE.Material, cell: number, a: Corner, b: Corner, c: Corner, d: Corner, shade = 0) => {
       let batch = batches.get(material);
@@ -739,7 +803,6 @@ export class MapScene {
   private makeMaterials(surfaces: Map<number, Surface>, palette: Uint8Array, unshaded?: (id: number) => boolean) {
     const paletteId = this.world!.map.paletteId;
     const shown = cyclePalette(palette, paletteId, this.cycleStep);
-    this.updateHdPalette(shown);
     return new Map([...surfaces].map(([id, source]) => {
       const surface = source.translucent ? { ...source, transparentIndex: 0 } : source;
       const material = new THREE.MeshBasicMaterial({
@@ -751,7 +814,7 @@ export class MapScene {
       const hd = surface.translucent ? undefined : this.hd?.image(surface.key);
       const useHd = Boolean(hd && hd.frames.length === surface.frames.length && hd.width === surface.width && hd.height === surface.height);
       const extra = useHd ? this.hdSurface(material, surface, hd!) : undefined;
-      const indexed = extra?.indexed ?? this.originalSurface(material, surface, shown, paletteId);
+      const indexed = extra?.indexed ?? this.originalSurface(material, surface, shown);
       material.onBeforeCompile = shader => {
         shader.uniforms.fogShade = this.fogShade;
         Object.assign(shader.uniforms, extra?.uniforms, this.shadeUniforms, indexed);
@@ -761,6 +824,10 @@ export class MapScene {
         if (extra?.uniforms) {
           fragment = 'uniform sampler2D hdIndexMap;\nuniform sampler2D hdPalette;\nuniform sampler2D hdBasePalette;\n'
             + fragment.replace('#include <map_fragment>', HD_FRAGMENT);
+        } else {
+          shader.uniforms.hdPalette = { value: this.hdPalette };
+          fragment = 'uniform sampler2D hdPalette;\n'
+            + fragment.replace('#include <map_fragment>', INDEXED_FRAGMENT);
         }
         shader.fragmentShader = (extra ? '' : '#define SHADE_TABLE\n')
           + 'uniform vec3 fogShade;\nvarying float vShadeOffset;\nuniform sampler2D shadeTable, shadePalette, shadeIndexMap;\n'
@@ -773,48 +840,68 @@ export class MapScene {
     }));
   }
 
-  /** The original look: the indexed frames in the palette's colours, redrawn when the colours cycle. */
-  private originalSurface(material: THREE.MeshBasicMaterial, surface: Surface, shown: Uint8Array, paletteId: number) {
-    const frames = surface.frames.map(frame => rgba(frame, shown, surface.transparentIndex));
-    const texture = new THREE.DataTexture(new Uint8Array(frames[0].buffer), surface.width, surface.height);
+  /** The original look: palette indices read through the shared palette texture on the GPU, with alpha kept in map for
+   *  cut-outs, panes and pickTile; day/night and colour cycling only update the palette texture. */
+  private originalSurface(material: THREE.MeshBasicMaterial, surface: Surface, shown: Uint8Array) {
+    this.usesShadeTable = true;
+    const needsPerFrameAlpha = surface.frames.length > 1 && surface.transparentIndex !== undefined;
+    const frameAlphas = needsPerFrameAlpha
+      ? surface.frames.map(frame => new Uint8Array(rgba(frame, shown, surface.transparentIndex).buffer))
+      : [new Uint8Array(rgba(surface.frames[0], shown, surface.transparentIndex).buffer)];
+    const texture = new THREE.DataTexture(frameAlphas[0], surface.width, surface.height);
     texture.flipY = true;
-    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.colorSpace = THREE.NoColorSpace;
     texture.magFilter = THREE.NearestFilter;
     texture.minFilter = THREE.NearestFilter;
     texture.needsUpdate = true;
     material.map = texture;
-    // The colour numbers for the shade table (FOG_FRAGMENT).
+    // The colour numbers for both INDEXED_FRAGMENT and the shade table (FOG_FRAGMENT).
     const indices = surface.frames.map(frame => byteTexture(frame, surface.width, surface.height, true));
     for (const index of indices) this.hdTextures.add(index);
     const indexed = { shadeIndexMap: { value: indices[0] } };
-    const entry: (typeof this.cycled)[number] = { surface, texture, frames };
-    const animation = frames.length > 1 ? {
-      frame: 0, count: frames.length,
+    if (surface.frames.length > 1) this.animations.push({
+      frame: 0, count: surface.frames.length,
       show: (frame: number) => {
-        texture.image.data = new Uint8Array(entry.frames![frame].buffer);
-        texture.needsUpdate = true;
+        if (needsPerFrameAlpha) {
+          texture.image.data = frameAlphas[frame];
+          texture.needsUpdate = true;
+        }
         indexed.shadeIndexMap.value = indices[frame];
       },
-    } : undefined;
-    entry.animation = animation;
-    if (animation) this.animations.push(animation);
-    if (usesCycledColours(paletteId, surface.frames)) this.cycled.push(entry);
+    });
     return indexed;
+  }
+
+  private hdCanvasTexture(canvas: HTMLCanvasElement, backdrop = false) {
+    let texture = this.hdCanvasTextures.get(canvas);
+    if (texture) return texture;
+    texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.NoColorSpace;
+    if (backdrop) {
+      texture.flipY = false;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.magFilter = texture.minFilter = THREE.LinearFilter;
+    } else {
+      texture.magFilter = THREE.LinearFilter;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    }
+    this.hdCanvasTextures.set(canvas, texture);
+    this.hdCanvasSet.add(texture);
+    return texture;
+  }
+
+  private clearHdCanvasCache() {
+    for (const texture of this.hdCanvasTextures.values()) texture.dispose();
+    this.hdCanvasTextures.clear();
+    this.hdCanvasSet.clear();
+    this.hdCanvasMapId = undefined;
   }
 
   /** The HD pack's upscaled frames recoloured in the shader (HD_FRAGMENT) by the original pixels and the palette in
    *  force, which the shared palette texture holds; colour cycling only changes that texture. */
   private hdSurface(material: THREE.MeshBasicMaterial, surface: Surface, hd: HdImage) {
-    const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    const colours = hd.frames.map(canvas => {
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.NoColorSpace;
-      texture.magFilter = THREE.LinearFilter;
-      texture.minFilter = THREE.LinearMipmapLinearFilter;
-      texture.anisotropy = anisotropy;
-      this.hdTextures.add(texture);
-      return texture;
-    });
+    const colours = hd.frames.map(canvas => this.hdCanvasTexture(canvas));
     const indices = surface.frames.map(frame => {
       const texture = new THREE.DataTexture(frame, surface.width, surface.height, THREE.RedFormat);
       texture.flipY = true;
@@ -854,6 +941,7 @@ export class MapScene {
 
   /** HD mode: the pack (with the images of this map loaded, see HdPack.preload) or none. */
   setHd(pack: HdPack | undefined, redraw = true) {
+    if (this.hd !== pack) this.clearHdCanvasCache();
     this.hd = pack;
     if (redraw && this.world) this.refresh(this.world);
   }
@@ -1203,20 +1291,13 @@ export class MapScene {
     this.renderer.autoClear = autoClear;
   }
 
-  /** Cycle_colours: repaint only the surfaces showing cycled colours. */
+  /** Cycle_colours: only the shared palette texture (and shade table in original mode) changes. */
   private cycleColours(step: number) {
     this.cycleStep = step;
-    this.showShadeTable();
+    if (this.usesShadeTable) this.showShadeTable();
     const palette = cyclePalette(this.palette ?? this.world!.palette, this.world!.map.paletteId, step);
-    // HD surfaces cycle through the palette texture alone, so it moves on even when nothing else shows cycled colours.
-    if (this.hd) this.updateHdPalette(palette);
-    for (const entry of this.cycled) {
-      const { surface, texture, animation } = entry;
-      const frames = surface.frames.map(frame => rgba(frame, palette, surface.transparentIndex));
-      entry.frames = frames;
-      texture.image.data = new Uint8Array(frames[animation?.frame ?? 0].buffer);
-      texture.needsUpdate = true;
-    }
+    this.updateHdPalette(palette);
+    this.updateBackdropColours(palette);
   }
 
   /** 3DM m_DrawBackground: the panorama or the sky and floor colours behind everything. */
@@ -1225,33 +1306,19 @@ export class MapScene {
     const shown = cyclePalette(palette, map.paletteId, this.cycleStep);
     const color = (index: number) => new THREE.Color().setRGB(
       shown[index * 3] / 255, shown[index * 3 + 1] / 255, shown[index * 3 + 2] / 255, THREE.NoColorSpace);
-    let texture: THREE.DataTexture | undefined;
     const hd = background && this.hd?.image(background.key);
     const hdUniforms = { hd: { value: false }, hdMap: { value: null as THREE.Texture | null },
       hdIndexMap: { value: null as THREE.Texture | null }, hdPalette: { value: this.hdPalette },
       hdBasePalette: { value: null as THREE.Texture | null } };
     if (background) {
-      texture = new THREE.DataTexture(new Uint8Array(rgba(background.frames[0], shown).buffer), background.width, background.height);
-      texture.magFilter = THREE.NearestFilter;
-      texture.minFilter = THREE.NearestFilter;
-      texture.needsUpdate = true;
+      const indices = byteTexture(background.frames[0], background.width, background.height, false);
+      hdUniforms.hdIndexMap.value = indices;
+      this.hdTextures.add(indices);
       if (hd && hd.width === background.width && hd.height === background.height) {
-        const upscaled = new THREE.CanvasTexture(hd.frames[0]);
-        upscaled.flipY = false;
-        upscaled.colorSpace = THREE.NoColorSpace;
-        upscaled.wrapS = THREE.RepeatWrapping;
-        upscaled.magFilter = upscaled.minFilter = THREE.LinearFilter;
-        const indices = new THREE.DataTexture(background.frames[0], background.width, background.height, THREE.RedFormat);
-        indices.unpackAlignment = 1;
-        indices.needsUpdate = true;
+        const upscaled = this.hdCanvasTexture(hd.frames[0], true);
         let base = this.hdBasePalettes.get(hd.basePalette);
         if (!base) this.hdBasePalettes.set(hd.basePalette, base = paletteTexture(hd.basePalette));
-        Object.assign(hdUniforms, { hd: { value: true }, hdMap: { value: upscaled }, hdIndexMap: { value: indices },
-          hdBasePalette: { value: base } });
-        this.hdTextures.add(upscaled);
-        this.hdTextures.add(indices);
-      } else if (usesCycledColours(map.paletteId, background.frames)) {
-        this.cycled.push({ surface: { ...background, label: '3DBCKGR' }, texture });
+        Object.assign(hdUniforms, { hd: { value: true }, hdMap: { value: upscaled }, hdBasePalette: { value: base } });
       }
     }
     this.backdrop = new THREE.ShaderMaterial({
@@ -1260,7 +1327,6 @@ export class MapScene {
       depthTest: false,
       depthWrite: false,
       uniforms: {
-        map: { value: texture },
         size: { value: new THREE.Vector2(background?.width ?? 0, background?.height ?? 0) },
         repeats: { value: lab.background?.repeats ?? 0 },
         offset: { value: lab.background?.offset ?? 0 },
@@ -1285,17 +1351,20 @@ export class MapScene {
     this.mapObjects.clear();
     this.group.clear();
     for (const geometry of this.geometries) geometry.dispose();
-    for (const texture of new Set([...this.materials].map(material => 'map' in material ? material.map as THREE.Texture | null : null))) texture?.dispose();
+    for (const texture of new Set([...this.materials].map(material => 'map' in material ? material.map as THREE.Texture | null : null))) {
+      if (texture && !this.hdCanvasSet.has(texture)) texture.dispose();
+    }
     for (const texture of this.hdTextures) texture.dispose();
     this.hdTextures.clear();
     for (const material of this.materials) material.dispose();
     this.geometries.clear();
     this.materials.clear();
-    this.backdrop?.uniforms.map.value?.dispose();
+    this.panes = [];
+    this.usesShadeTable = false;
+    this.exactPanes = false;
     this.backdrop?.dispose();
     this.backdrop = undefined;
     this.animations = [];
-    this.cycled = [];
     this.sprites = [];
     this.npcGroups = [];
     this.obstacles = [];
@@ -1316,6 +1385,7 @@ export class MapScene {
     this.canvas.removeEventListener('pointerleave', this.pointerLeave);
     this.cornerSymbol?.remove();
     this.releaseMap();
+    this.clearHdCanvasCache();
     this.renderer.dispose();
   }
 }

@@ -107,16 +107,17 @@ dd { margin: 0; font: 12px var(--mono); color: var(--green); align-self: center;
 #message-text { flex: 1; }
 .message-emphasis { font-weight: bold; }
 .message-technical { font-family: var(--mono); }
-/* FONT.H ink palette (0–8): SHADOW, SILVER, GOLD, BRONZE, GREEN, ORANGE, RED, WHITE, GREY. */
+/* FONT.C Text_colours[][7] + PALETTE.000 (0–8): in DOS, ink 6 ("RED_TEXT") maps shades 1–4 to palette 219/220/208
+ * (#ffe373/#e7c333/#e79713), which renders golden yellow, not red (same as inventory.css .dos-spell-count[data-red]). */
 #message-text [data-ink="0"], #message-text [data-ink="000"] { color: #2b2926; }
 #message-text [data-ink="1"], #message-text [data-ink="001"] { color: #f3f0ea; }
 #message-text [data-ink="2"], #message-text [data-ink="002"] { color: #f0cf6a; }
-#message-text [data-ink="3"], #message-text [data-ink="003"] { color: #d49b54; }
-#message-text [data-ink="4"], #message-text [data-ink="004"] { color: #7be07b; }
-#message-text [data-ink="5"], #message-text [data-ink="005"] { color: #f09a42; }
-#message-text [data-ink="6"], #message-text [data-ink="006"] { color: #f06858; }
+#message-text [data-ink="3"], #message-text [data-ink="003"] { color: #e5ceb6; }
+#message-text [data-ink="4"], #message-text [data-ink="004"] { color: #e8ce50; }
+#message-text [data-ink="5"], #message-text [data-ink="005"] { color: #e6ac2f; }
+#message-text [data-ink="6"], #message-text [data-ink="006"] { color: #f0b838; }
 #message-text [data-ink="7"], #message-text [data-ink="007"] { color: #ffffff; }
-#message-text [data-ink="8"], #message-text [data-ink="008"] { color: #a8a49c; }
+#message-text [data-ink="8"], #message-text [data-ink="008"] { color: #9b9fa3; }
 #message-actions input { padding: 8px; width: 8ch; text-align: center; font: inherit; }
 #message-text { line-height: 1.6; white-space: pre-line; }
 #map-message form { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; }
@@ -372,7 +373,6 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 }
 #map-message form button.primary { color: var(--gold); }
 #map-message form button:hover { background: #3a352ce6; color: var(--gold); }
-#map-message #message-text [data-ink="001"], #map-message #message-text [data-ink="1"] { color: #cfc4a4; }
 #party-screen {
   width: min(1040px, calc(100% - 16px)); color: var(--ink);
   background: var(--slab-bg); border: 3px ridge #8d8571; border-radius: 4px;

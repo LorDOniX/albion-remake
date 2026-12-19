@@ -182,6 +182,10 @@ interface DialogueView {
   pause?(ticks: number): Promise<void>;
   /** Equipped item IDs carried by the party (DIALOGUE.C allows showing worn items too). */
   equippedItems?(): number[];
+  /** QUERMOD.C Modify_carried_items in dialogue: move item to/from active member's backpack and animate Show_moving_item. */
+  transferItem?(item: number, delta: number): Promise<void>;
+  /** QUERMOD.C GOLD_DC_TYPE / FOOD_DC_TYPE in dialogue: animate Show_moving_gold / Show_moving_food. */
+  transferResource?(key: 'gold' | 'rations', delta: number): Promise<void>;
 }
 
 /** GAMETEXT.C Word_input: the code of a typed word that is not in the dictionary. */
@@ -269,17 +273,19 @@ export async function converse(
         } else if (data[0] === 4) {
           const id = word(data, 5);
           const parsed = text(set.texts[id] ?? '');
+          // DIALOGUE.C Add_normal_MC_entries: FIRST_NORMAL_MC_ENTRY is 10; BLOK000 is the FAQ/main text, not a choice.
+          const normalChoices = parsed.choices.filter(choice => Number(choice.value) >= 10);
           if (data[1] === 13) {
             defaults = parsed.choices;
           } else if (data[1] === 11 || data[1] === 12) {
-            fallback = id === 255 ? undefined : { options: parsed.choices, sourceId: id, showDefaults: data[1] === 11 };
+            fallback = id === 255 ? undefined : { options: normalChoices, sourceId: id, showDefaults: data[1] === 11 };
           } else if ([2, 3, 10].includes(data[1]) && view.interject) {
             // DIALOGUE.C: the partner's words so far are read first, then the speaker's window opens over them.
             await flush();
             await view.interject(parsed, data[1] === 2 ? { member: data[4] } : data[1] === 3 ? { npc: data[4] } : { active: true });
           } else if ([0, 2, 3, 4, 6, 9, 10].includes(data[1])) {
             if (data[1] === 4 || data[1] === 9) {
-              current = { options: parsed.choices, sourceId: id, showDefaults: data[1] === 4 };
+              current = { options: normalChoices, sourceId: id, showDefaults: data[1] === 4 };
             }
             lines.push(parsed);
           }
@@ -335,7 +341,13 @@ export async function converse(
             changeBit(progress.disabledNpcs ??= new Set(), `${mapNumber}:${data[3]}`, data[2]);
           } else if (data[1] === 5 && data[2] === 3) success = Boolean(await view.recruit?.(argument));
           else if (data[1] === 6 && [0, 3, 4, 5].includes(data[2])) {
-            setPackCount(progress, argument, changeAmount(progress.inventory.get(argument) ?? 0, data[2], data[3], 65535));
+            const before = progress.inventory.get(argument) ?? 0;
+            const after = changeAmount(before, data[2], data[3], 65535);
+            setPackCount(progress, argument, after);
+            if (after !== before && view.transferItem) {
+              await flush();
+              await view.transferItem(argument, after - before);
+            }
           } else if (data[1] === 8 && data[2] <= 2) {
             if (argument < 1500) changeBit(known, argument, data[2]);
           } else if (data[1] === 11) {
@@ -343,7 +355,12 @@ export async function converse(
           } else if (data[1] === 15 || data[1] === 16) {
             const key = data[1] === 15 ? 'gold' : 'rations';
             const total = view.resources?.(key) ?? 0;
-            success = view.alterResource?.(key, changeAmount(total, data[2], argument, 6 * 32767) - total) ?? false;
+            const delta = changeAmount(total, data[2], argument, 6 * 32767) - total;
+            success = view.alterResource?.(key, delta) ?? false;
+            if (success && delta !== 0 && view.transferResource) {
+              await flush();
+              await view.transferResource(key, delta);
+            }
           } else if (data[1] === 18) {
             progress.hour = changeAmount(progress.hour ?? 0, data[2], argument, 23);
             progress.clockStep = 0;
@@ -360,7 +377,22 @@ export async function converse(
         } else if (data[0] === 8) {
           if (data[1] === 19 && [0, 3, 4, 5].includes(data[2]) && data[3] === 0 && !data[4]) {
             const item = word(data, 6);
-            setPackCount(progress, item, changeAmount(progress.inventory.get(item) ?? 0, data[2], word(data, 8), 65535));
+            const before = progress.inventory.get(item) ?? 0;
+            const after = changeAmount(before, data[2], word(data, 8), 65535);
+            setPackCount(progress, item, after);
+            if (after !== before && view.transferItem) {
+              await flush();
+              await view.transferItem(item, after - before);
+            }
+          } else if (data[1] === 20 || data[1] === 21) {
+            const key = data[1] === 20 ? 'gold' : 'rations';
+            const before = view.resources?.(key) ?? 0;
+            await view.changeCharacter?.(data);
+            const after = view.resources?.(key) ?? before;
+            if (after !== before && view.transferResource) {
+              await flush();
+              await view.transferResource(key, after - before);
+            }
           } else if (data[1] === 12 || data[1] === 13) {
             // QUERMOD.C: a new event set for an NPC, e.g. Sebainah's farewell once the murder is solved.
             (progress.npcEventSets ??= new Map()).set(`${data[5]}:${data[1] - 12}`, word(data, 8));

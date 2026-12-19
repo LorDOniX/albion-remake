@@ -53,7 +53,7 @@ export class DialogueScreen {
   private text = node('p', 'dos-dialogue-text');
   private resize = new ResizeObserver(() => this.layout());
 
-  constructor(private frame: HTMLElement, leader: DialoguePerson, partner: DialoguePerson) {
+  constructor(private frame: HTMLElement, leader: DialoguePerson, partner: DialoguePerson, clickIcon?: HTMLCanvasElement) {
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', `${tr('Rozhovor', 'Conversation')}: ${partner.name}`);
     this.root.addEventListener('contextmenu', event => event.preventDefault());
@@ -69,6 +69,11 @@ export class DialogueScreen {
     };
     place(this.speech, DIALOGUE_WINDOW.x, DIALOGUE_WINDOW.y, DIALOGUE_WINDOW.width, DIALOGUE_WINDOW.height);
     this.speech.append(this.text);
+    if (clickIcon) {
+      clickIcon.className = 'dos-dialogue-click';
+      clickIcon.setAttribute('aria-hidden', 'true');
+      this.speech.append(clickIcon);
+    }
     this.root.append(...person(leader, false), ...person(partner, true), this.speech);
     frame.append(this.root);
     this.resize.observe(frame);
@@ -87,10 +92,10 @@ export class DialogueScreen {
     this.root.remove();
   }
 
-  /** The partner's words; a text longer than the window goes on page by page with a click. If the text would be
-   *  covered by the multiple-choice window (DIALOGUE.C Wait_4_user), waits for a click first so nothing is hidden. */
+  /** DIALOGUE.C Display_text_in_dialogue: every new partner speech fills the full dialogue window and waits for a
+   *  click (page by page if longer) before the multiple-choice window opens over it; choices without new words keep
+   *  the last speech visible above them. */
   async present(speech: Speech, choices: DialogueChoice[]): Promise<string> {
-    // Choices without new words leave the partner's last words in the window, as the original does.
     const said = speech.spans.some(span => span.text.trim());
     this.speech.hidden = false;
     this.text.hidden = false;
@@ -102,8 +107,9 @@ export class DialogueScreen {
       await this.waitForClick();
       this.nextPage();
     }
-    if (!choices.length) return this.waitForClick();
-    return this.choose(choices, said);
+    if (said || !choices.length) await this.waitForClick();
+    if (!choices.length) return '';
+    return this.choose(choices);
   }
 
   /** A party member (or another NPC) cuts in: a window over the top of the screen with the speaker's portrait, the
@@ -150,7 +156,10 @@ export class DialogueScreen {
     this.root.toggleAttribute('data-waiting', true);
     return new Promise<string>(resolve => {
       const done = (event: Event) => {
-        if (event instanceof KeyboardEvent && !['Enter', ' ', 'Escape'].includes(event.key)) return;
+        if (event instanceof KeyboardEvent) {
+          if (event.repeat || !['Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+          event.stopPropagation();
+        }
         if (event instanceof PointerEvent && event.button !== 0) return;
         event.preventDefault();
         this.root.removeEventListener('pointerup', done);
@@ -164,7 +173,7 @@ export class DialogueScreen {
   }
 
   /** DIALOGUE.C MC window: entries one under another, the window as high as they need. */
-  private async choose(choices: DialogueChoice[], waitIfOverlaps = false) {
+  private async choose(choices: DialogueChoice[]) {
     const mc = node('div', 'dos-dialogue-choices');
     mc.style.left = `calc(${(360 - MC_WIDTH) / 2} * var(--dos-px))`;
     mc.style.width = `calc(${MC_WIDTH} * var(--dos-px))`;
@@ -182,14 +191,6 @@ export class DialogueScreen {
     });
     list.append(...buttons);
     mc.append(list);
-    if (waitIfOverlaps) {
-      mc.style.visibility = 'hidden';
-      this.root.append(mc);
-      const overlaps = this.text.getBoundingClientRect().bottom > mc.getBoundingClientRect().top - 2;
-      mc.remove();
-      mc.style.visibility = '';
-      if (overlaps) await this.waitForClick();
-    }
     this.root.append(mc);
     return new Promise<string>(resolve => {
       const finish = (value: string) => {
@@ -283,5 +284,26 @@ export class DialogueScreen {
       window.addEventListener('keydown', keys, true);
       (list.querySelector<HTMLElement>('button') ?? ask).focus({ preventScroll: true });
     });
+  }
+
+  /** QUERMOD.C Show_moving_item in dialogue: flies the item sprite between the partner's and leader's portraits. */
+  async transferItem(sprite: HTMLCanvasElement, toLeader: boolean) {
+    sprite.className = 'dos-dialogue-transfer';
+    sprite.setAttribute('aria-hidden', 'true');
+    const fromX = toLeader ? 328 : 22;
+    const toX = toLeader ? 22 : 328;
+    const dx = toX - fromX;
+    const width = sprite.width || 16;
+    const height = sprite.height || 16;
+    place(sprite, fromX + Math.round((16 - width) / 2), 13 + Math.round((16 - height) / 2), width, height);
+    this.root.append(sprite);
+    try {
+      await sprite.animate([
+        { transform: 'translate(0, 0)' },
+        { transform: `translate(calc(${dx} * var(--dos-px)), 0)` },
+      ], { duration: 480, easing: 'ease-in-out', fill: 'both' }).finished;
+    } finally {
+      sprite.remove();
+    }
   }
 }

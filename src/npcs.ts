@@ -101,6 +101,9 @@ export class NpcClock {
   private movers = new Map<number, Mover>();
   // NPCS.C REL_PATH_MOVEMENT: when each relative path started, from the moment the NPC is switched on.
   private pathStarts = new Map<number, number>();
+  // Anchor ABS_PATH_MOVEMENT to Current_step without double-counting hour ticks against elapsed time.
+  private absAnchor?: { step: number; elapsed: number };
+  private lastGameStep?: number;
   private movedAt = 0;
   private heldUntil = 0;
   private watching = false;
@@ -140,19 +143,18 @@ export class NpcClock {
   /** 2D chasing: where the party stands and whether an NPC on a square sees it (NPCS.C Check_line_of_sight). */
   chase2D?: { party(): { x: number; y: number }; sees(x: number, y: number): boolean };
   /** Whether a wandering NPC may move from one tile to a neighbouring one (walls, party, other NPCs). */
-  walkable?: (x: number, y: number, toX: number, toY: number) => boolean;
-  constructor(private progress: () => Pick<EventProgress, 'hour' | 'disabledNpcs' | 'npcPoses'>,
+  walkable?: (x: number, y: number, toX: number, toY: number, chasing?: boolean, slot?: number) => boolean;
+  constructor(private progress: () => Pick<EventProgress, 'hour' | 'clockStep' | 'disabledNpcs' | 'npcPoses'>,
     private random = Math.random) {}
 
   private clockStepMs() {
     return this.stepMs ?? (this.motion3D ? TICK_MS : TICK_MS_2D_BIG);
   }
 
-  private wandererPeriod(npc: Wanderer) {
-    // NPCS.C / MAIN.EXE 0x40e25: actively chasing 2D NPCs move at party speed (16 / _2D_speed frames = half a clock step),
-    // while random and waiting/wandering 2D NPCs step once per Current_step (400 ms big, 800 ms small).
-    const step = this.clockStepMs();
-    return npc.chase && npc.chase !== 'waiting' && npc.chase !== 'wandering' ? step / 2 : step;
+  private wandererPeriod(_npc: Wanderer) {
+    // NPCS.C Handle_2D_NPCs: random and chasing 2D NPCs both step once per Current_step (400 ms big, 800 ms small),
+    // gliding over Current_substep / SUBSTEPS_PER_STEP; only scripted locked NPCs move at party speed (16 / _2D_scale).
+    return this.clockStepMs();
   }
 
   tick(time: number, paused: boolean) {
@@ -182,6 +184,8 @@ export class NpcClock {
     this.positions.clear();
     this.wanderers.clear();
     this.pathStarts.clear();
+    this.absAnchor = undefined;
+    this.lastGameStep = undefined;
     this.movedAt = 0;
     this.heldUntil = 0;
     this.watching = false;
@@ -295,14 +299,24 @@ export class NpcClock {
       case 'evading2': if (npc.left) [dx, dy] = [dy, -dx]; else npc.chase = 'hunting'; break;
       case 'frustrated': if (npc.left) [dx, dy] = [-dx, -dy]; else npc.chase = 'hunting'; break;
     }
-    const x = npc.x + Math.sign(dx), y = npc.y + Math.sign(dy);
-    if ((dx || dy) && this.walkable?.(npc.x, npc.y, x, y)) {
+    const sdx = Math.sign(dx), sdy = Math.sign(dy);
+    const tryStep = (x: number, y: number) => {
+      if (!this.walkable?.(npc.x, npc.y, x, y, true, npc.slot)) return false;
       npc.x = x;
       npc.y = y;
       npc.chase = 'hunting';
-    } else if (npc.chase === 'hunting') { npc.chase = 'evading1'; npc.left = 16; }
-    else if (npc.chase === 'evading1') { npc.chase = 'evading2'; npc.left = 16; }
-    else if (npc.chase === 'evading2') { npc.chase = 'frustrated'; npc.left = 32; }
+      return true;
+    };
+    // NPCS.C Try_chasing_NPC_2D_move calls Try_2D_move, which slides along an open axis when a diagonal is blocked.
+    const moved = (sdx || sdy) && (
+      tryStep(npc.x + sdx, npc.y + sdy)
+      || (sdx !== 0 && sdy !== 0 && (tryStep(npc.x + sdx, npc.y) || tryStep(npc.x, npc.y + sdy)))
+    );
+    if (!moved) {
+      if (npc.chase === 'hunting') { npc.chase = 'evading1'; npc.left = 16; }
+      else if (npc.chase === 'evading1') { npc.chase = 'evading2'; npc.left = 16; }
+      else if (npc.chase === 'evading2') { npc.chase = 'frustrated'; npc.left = 32; }
+    }
   }
 
   /** NPCS.C Do_random_NPC_2D: keep the course for a few tiles, then turn at random; blocked moves pick a new course. */
@@ -312,7 +326,7 @@ export class NpcClock {
     const tryMove = () => {
       const [dx, dy] = COMPASS[npc.direction];
       const x = npc.x + dx, y = npc.y + dy;
-      if (!this.walkable?.(npc.x, npc.y, x, y)) return false;
+      if (!this.walkable?.(npc.x, npc.y, x, y, false, npc.slot)) return false;
       npc.x = x;
       npc.y = y;
       return true;
@@ -337,7 +351,7 @@ export class NpcClock {
   }
 
   private place(mapId: number, npc: MapNpc) {
-    const { hour, disabledNpcs, npcPoses } = this.progress();
+    const { hour, clockStep, disabledNpcs, npcPoses } = this.progress();
     const key = npcKey(mapId, npc.slot);
     if (disabledNpcs?.has(key)) {
       this.pathStarts.delete(npc.slot);
@@ -380,7 +394,20 @@ export class NpcClock {
       const start = this.pathStarts.get(npc.slot) ?? this.pathStarts.set(npc.slot, this.elapsed).get(npc.slot)!;
       return npcPosition(npc, 0, this.elapsed - start, this.motion3D ? 'interpolate' : 'relative2D', step);
     }
-    return npcPosition(npc, hour ?? 8, this.elapsed,
+    const daySteps = 24 * 48;
+    const gameStep = ((Math.floor(hour ?? 8) * 48 + (clockStep ?? 0)) % daySteps + daySteps) % daySteps;
+    if (!this.absAnchor) {
+      this.absAnchor = { step: gameStep, elapsed: this.elapsed };
+      this.lastGameStep = gameStep;
+    } else if (gameStep !== this.lastGameStep) {
+      const liveStep = Math.floor(this.absAnchor.step + (this.elapsed - this.absAnchor.elapsed) / step) % daySteps;
+      const diff = (gameStep - liveStep + daySteps) % daySteps;
+      // Re-anchor only on deliberate time jumps (waiting, camping, MODIFY 18), not normal hour rollovers.
+      if (diff > 2 && diff < daySteps - 2) this.absAnchor = { step: gameStep, elapsed: this.elapsed };
+      this.lastGameStep = gameStep;
+    }
+    const absElapsed = this.absAnchor.step * step + (this.elapsed - this.absAnchor.elapsed);
+    return npcPosition(npc, 0, absElapsed,
       this.motion3D && npc.movement === ABS_PATH_MOVEMENT ? 'interpolate' : undefined, step);
   }
 
@@ -392,9 +419,7 @@ export class NpcClock {
         this.positions.delete(npc.slot);
         continue;
       }
-      // A path NPC glides the whole step, so it is on a new square once its position rounds to it (NPC_ON_NEW_MAP_SQUARE).
-      const pathGlides = npc.movement === ABS_PATH_MOVEMENT || npc.movement === REL_PATH_MOVEMENT;
-      if (p.walking && !pathGlides && !this.movers.has(npc.slot)) continue;
+      // Gliding NPCs (paths, 3D movers, and 2D wanderers/chasers) are on a new square once their position rounds to it (NPC_ON_NEW_MAP_SQUARE).
       const x = Math.round(p.x), y = Math.round(p.y), key = `${x}:${y}`;
       if (this.positions.get(npc.slot) !== key && visit({ x, y, yaw: p.yaw }, npc.slot)) this.positions.set(npc.slot, key);
     }
@@ -518,7 +543,7 @@ export function npcPosition(npc: MapNpc, hour: number, elapsed: number,
   const next = (at + 2) % npc.path.length;
   const previous = (at + npc.path.length - 2) % npc.path.length;
   const [x, y] = [npc.path[at], npc.path[at + 1]];
-  if (!x || !y || (pathMode && (x === 255 || y === 255))) return;
+  if (!x || !y || x === 255 || y === 255) return;
   const [dx, dy] = [npc.path[next] - x, npc.path[next + 1] - y];
   // NPCS.C Do_path_NPC_3D interpolates even across several tiles. A fireball can trigger
   // an event on any tile it crosses, including one between two path coordinates.
