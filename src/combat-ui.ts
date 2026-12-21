@@ -1206,6 +1206,19 @@ export async function playCombat(source: Installation, combat: Combat, backdrop:
       speedButton.className = 'combat-quick-btn';
       speedButton.title = tr('Přepnout rychlost animací (1× / 2× / 4× / ∞)', 'Cycle animation speed (1× / 2× / 4× / ∞)');
       quickBar.append(repeatButton, autoButton, speedButton);
+      const isLocalhost = typeof location !== 'undefined'
+        && (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]');
+      if (isLocalhost) {
+        const winButton = button(tr('Vyhrát', 'Win'), 'win', () => {
+          if (replaying || combat.result) return;
+          combat.winInstantly();
+          if (combat.result === 'victory') finish();
+          else render();
+        });
+        winButton.className = 'combat-quick-btn';
+        winButton.title = tr('Okamžitě zabít všechna monstra a vyhrát boj (pouze localhost)', 'Instantly kill all monsters and win combat (localhost only)');
+        quickBar.append(winButton);
+      }
       battlefield.append(resolveButton, quickBar);
       // Tactical keyboard shortcuts for planning (1-6 select member, A attack, M move, C spell, W wait, V view, Space round).
       dialog.onkeydown = event => {

@@ -311,8 +311,9 @@ export class Installation {
     item.skip(1);
     const maxEnchantments = item.u8(), maxCharges = item.u8();
     const flags = item.u8();
-    const iconFrames = item.u8();
+    // GAME.H Item_data: byte 28 is Init_packet_flags, byte 29 is Nr_frames (ITEMLIST.C animates Nr_frames > 1).
     item.skip(1);
+    const iconFrames = Math.max(1, item.u8());
     const weight = item.u16(), price = item.u16();
     const icon = item.u16();
     const classes = item.u32();

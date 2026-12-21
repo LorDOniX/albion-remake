@@ -8,7 +8,7 @@ export const FORMATION_COLUMNS = 6;
 export const FORMATION_SIZE = FORMATION_COLUMNS * 2;
 const SLOTS = 24;
 // GAME.H MAX_ITEMS_PER_SLOT (MAIN.EXE 0x63 across INVITEMS/ITMLOGIC/CHEST/MERCHANT).
-const STACK_LIMIT = 99;
+export const STACK_LIMIT = 99;
 const CURSED = 4;
 const BROKEN = 2;
 export const STEPS_PER_HOUR = 48;
@@ -464,6 +464,38 @@ export async function changePacket(source: Installation, game: GameState, at: It
   await arrangeBackpacks(source, game);
 }
 
+/** QUERMOD.C Change_Used_Item_event: turns one piece of the used item at `at` into `nextItemId` (with its initial
+ *  charges) in the same character's backpack; returns false without changing anything if a split needs a free slot
+ *  and the character's backpack is full (system text 752). */
+export async function transformInventoryItem(source: Installation, game: GameState, at: ItemLocation, nextItemId: number) {
+  await arrangeBackpacks(source, game);
+  const current = itemPacketAt(game, at);
+  if (!current?.item || !current.count) return false;
+  const list = game.events.backpacks?.get(at.member);
+  if (!list) return false;
+  const nextData = await source.item(nextItemId);
+  const created: ItemPacket = { item: nextItemId, count: 1, ...(nextData.charges ? { charges: nextData.charges } : {}) };
+  const stackSlot = nextData.stackable
+    ? list.findIndex(slot => slot.item === nextItemId && slot.count < STACK_LIMIT)
+    : -1;
+  const freesOwnSlot = !at.body && current.count === 1;
+  const emptySlotIndex = list.findIndex(slot => !slot.item || !slot.count);
+  const targetSlot = stackSlot >= 0 ? stackSlot : freesOwnSlot ? at.slot : emptySlotIndex;
+  if (targetSlot < 0) return false;
+  const remaining = current.count > 1 ? { ...current, count: current.count - 1 } : undefined;
+  await changePacket(source, game, at, remaining);
+  const freshList = game.events.backpacks!.get(at.member)!;
+  storePacket(game.events, created);
+  if (stackSlot >= 0 && freshList[stackSlot].item === nextItemId && freshList[stackSlot].count < STACK_LIMIT) {
+    freshList[stackSlot] = { ...freshList[stackSlot], count: freshList[stackSlot].count + 1 };
+  } else {
+    const dest = !freshList[targetSlot].item ? targetSlot : freshList.findIndex(slot => !slot.item || !slot.count);
+    if (dest >= 0) freshList[dest] = created;
+  }
+  await arrangeBackpacks(source, game);
+  return true;
+}
+
 export function itemPacketAt(game: GameState, at: ItemLocation) {
   return at.body
     ? game.party?.find(member => member.id === at.member)?.equipment.find(packet => packet.slot === at.slot)
@@ -764,6 +796,239 @@ export async function takeFromChestTo(source: Installation, game: GameState, che
   await takeFromChest(source, game, chest, index, { member, slot }, moving);
 }
 
+/** Detaches `count` pieces from a backpack, body, or chest slot (DOS Drag_packet) with a rollback helper. */
+export async function liftItemPacket(source: Installation, game: GameState,
+  origin: { kind: 'pack'; ref: SlotRef; count?: number }
+    | { kind: 'body'; member: number; slot: number }
+    | { kind: 'chest'; chest: ChestContents; slot: number; count?: number }) {
+  if (origin.kind === 'pack') {
+    const { list, packet } = slotOf(game, origin.ref);
+    if (!packet.item || !packet.count) throw new Error(tr('Slot je prázdný.', 'The slot is empty.'));
+    const moving = portion(packet, origin.count);
+    const lifted: ItemPacket = { ...packet, count: moving };
+    const before = { ...packet };
+    if (!removePacket(game.events, lifted)) throw new Error(tr('Předmět už v batohu není.', 'The item is no longer in the backpack.'));
+    list[origin.ref.slot] = packet.count > moving ? { ...packet, count: packet.count - moving } : emptySlot();
+    return {
+      packet: lifted,
+      restore: async () => {
+        storePacket(game.events, lifted);
+        list[origin.ref.slot] = before;
+        await arrangeBackpacks(source, game);
+      },
+    };
+  }
+  if (origin.kind === 'body') {
+    const member = game.party?.find(other => other.id === origin.member);
+    const packet = member?.equipment.find(entry => entry.slot === origin.slot);
+    if (!member || !packet) throw new Error(tr('Slot je prázdný.', 'The slot is empty.'));
+    if ((packet.flags ?? 0) & CURSED) throw new Error(tr('Prokletý předmět nelze sundat.', 'A cursed item cannot be unequipped.'));
+    const { slot: _, ...lifted } = packet;
+    member.equipment = member.equipment.filter(entry => entry !== packet);
+    await clampVitals(source, member);
+    return {
+      packet: lifted,
+      restore: async () => {
+        member.equipment = [...member.equipment, { ...lifted, slot: origin.slot }];
+        await clampVitals(source, member);
+      },
+    };
+  }
+  const packet = origin.chest.slots[origin.slot];
+  if (!packet?.item || !packet.count) throw new Error(tr('Slot je prázdný.', 'The slot is empty.'));
+  const moving = portion(packet, origin.count);
+  const lifted: ItemPacket = { ...packet, count: moving };
+  const before = { ...packet };
+  origin.chest.slots[origin.slot] = packet.count > moving ? { ...packet, count: packet.count - moving } : emptySlot();
+  return {
+    packet: lifted,
+    restore: async () => { origin.chest.slots[origin.slot] = before; },
+  };
+}
+
+/** INVITEMS.C Drop_on_backpack_item: places a detached packet into `to`, merging stacks or returning the displaced slot
+ *  item (so it stays in hand on the cursor). */
+export async function placePacketInBackpack(source: Installation, game: GameState, packet: ItemPacket, to: SlotRef):
+  Promise<{ placed: number; displaced?: ItemPacket; remainder?: ItemPacket }> {
+  const { list, packet: target } = slotOf(game, to);
+  const stackable = (await source.item(packet.item)).stackable;
+  if (!target.item || !target.count) {
+    storePacket(game.events, { ...packet });
+    list[to.slot] = { ...packet };
+    return { placed: packet.count };
+  }
+  if (stackable && target.item === packet.item && target.count < STACK_LIMIT) {
+    const added = Math.min(packet.count, STACK_LIMIT - target.count);
+    storePacket(game.events, { ...target, count: added });
+    list[to.slot] = { ...target, count: target.count + added };
+    const left = packet.count - added;
+    return { placed: added, ...(left > 0 ? { remainder: { ...packet, count: left } } : {}) };
+  }
+  const displaced = { ...target };
+  if (!removePacket(game.events, displaced)) throw new Error(tr('Předmět už v batohu není.', 'The item is no longer in the backpack.'));
+  storePacket(game.events, { ...packet });
+  list[to.slot] = { ...packet };
+  return { placed: packet.count, displaced };
+}
+
+/** INVITEMS.C Drop_on_body_item: equips a detached packet onto `member` (auto-selecting a slot when `target` is omitted)
+ *  and returns any displaced worn item so it stays in hand. */
+export async function placePacketOnBody(source: Installation, game: GameState, member: PartyMember, packet: ItemPacket,
+  target?: number): Promise<{ slot: number; placed: number; displaced?: ItemPacket; remainder?: ItemPacket }> {
+  const { slot, previous, count } = await resolveEquipTarget(source, game, member, packet, target);
+  if (previous && packet.count > count) {
+    throw new Error(tr('Na toto místo se už nic nevejde.', 'There is no room for it here.'));
+  }
+  const displaced = previous ? (({ slot: _, ...rest }) => rest)(previous) : undefined;
+  member.equipment = [...member.equipment.filter(entry => entry !== previous), { ...packet, count, slot }];
+  await clampVitals(source, member);
+  const left = packet.count - count;
+  return {
+    slot,
+    placed: count,
+    ...(displaced ? { displaced } : {}),
+    ...(left > 0 ? { remainder: { ...packet, count: left } } : {}),
+  };
+}
+
+/** CHEST.C / APRES.C Drop_on_chest_item: places a detached packet into chest slot `index`, merging stacks or returning
+ *  the displaced chest item so it stays in hand. */
+export async function placePacketInChest(source: Installation, chest: ChestContents, packet: ItemPacket, index: number):
+  Promise<{ placed: number; displaced?: ItemPacket; remainder?: ItemPacket }> {
+  const target = chest.slots[index];
+  if (!target) throw new Error(tr('Slot truhly neexistuje.', 'This chest slot does not exist.'));
+  const stackable = (await source.item(packet.item)).stackable;
+  if (!target.item || !target.count) {
+    chest.slots[index] = { ...packet };
+    return { placed: packet.count };
+  }
+  if (stackable && target.item === packet.item && target.count < STACK_LIMIT) {
+    const added = Math.min(packet.count, STACK_LIMIT - target.count);
+    chest.slots[index] = { ...target, count: target.count + added };
+    const left = packet.count - added;
+    return { placed: added, ...(left > 0 ? { remainder: { ...packet, count: left } } : {}) };
+  }
+  const displaced = { ...target };
+  chest.slots[index] = { ...packet };
+  return { placed: packet.count, displaced };
+}
+
+/** STATAREA.C Drop_Party_member_object: places a detached packet into a matching stack or free slot in `memberId`'s backpack. */
+export async function placePacketInMemberBackpack(source: Installation, game: GameState, packet: ItemPacket, memberId: number):
+  Promise<{ slot: number; placed: number; remainder?: ItemPacket }> {
+  const list = game.events.backpacks?.get(memberId);
+  if (!list) throw new Error(tr('Batoh postavy neexistuje.', 'The character\'s backpack does not exist.'));
+  const stackable = (await source.item(packet.item)).stackable;
+  const slot = [
+    stackable ? list.findIndex(other => other.item === packet.item && other.count < STACK_LIMIT) : -1,
+    list.findIndex(other => !other.item || !other.count),
+  ].find(found => found >= 0);
+  if (slot === undefined) throw new Error(tr('Batoh postavy je plný.', 'The character\'s backpack is full.'));
+  const result = await placePacketInBackpack(source, game, packet, { member: memberId, slot });
+  return { slot, placed: result.placed, ...(result.remainder ? { remainder: result.remainder } : {}) };
+}
+
+/** INVITEMS.C Drop_on_body_item with CHEST_ITEM_DD_DATA_ID / APRES_ITEM_DD_DATA_ID: equips directly from a chest or
+ *  combat loot onto a member's body slot (auto-selecting a slot when `target` is omitted). */
+export async function equipFromChest(source: Installation, game: GameState, member: PartyMember, chest: ChestContents,
+  index: number, target?: number, pieces?: number, { junkpile = false } = {}) {
+  const incoming = chest.slots[index];
+  if (!incoming?.item || !incoming.count) return;
+  const moving = portion(incoming, pieces);
+  const { slot, previous, count } = await resolveEquipTarget(source, game, member, { ...incoming, count: moving }, target);
+  if (previous) {
+    const { slot: _, ...removed } = previous;
+    const emptiesSlot = incoming.count === count;
+    if (!junkpile && emptiesSlot) {
+      chest.slots[index] = removed;
+    } else if (!junkpile) {
+      const freeChest = chest.slots.findIndex(entry => !entry.item || !entry.count);
+      if (freeChest >= 0) {
+        chest.slots[index] = { ...incoming, count: incoming.count - count };
+        chest.slots[freeChest] = removed;
+      } else if (await canStore(source, game.events, game.party!.length, [removed])) {
+        chest.slots[index] = { ...incoming, count: incoming.count - count };
+        storePacket(game.events, removed);
+      } else throw new Error(tr('Truhla i batoh jsou plné.', 'Both the chest and the backpack are full.'));
+    } else {
+      if (!await canStore(source, game.events, game.party!.length, [removed])) {
+        throw new Error(tr('Batoh je plný.', 'The backpack is full.'));
+      }
+      chest.slots[index] = emptiesSlot ? emptySlot() : { ...incoming, count: incoming.count - count };
+      storePacket(game.events, removed);
+    }
+  } else {
+    chest.slots[index] = incoming.count > count ? { ...incoming, count: incoming.count - count } : emptySlot();
+  }
+  member.equipment = [...member.equipment.filter(entry => entry !== previous), { ...incoming, count, slot }];
+  await clampVitals(source, member);
+  await arrangeBackpacks(source, game);
+}
+
+/** CHEST.C / APRES.C Drop_on_chest_item with BODY_ITEM_DD_DATA_ID: moves an equipped item directly into a chest slot
+ *  (swapping with an equippable item already in that slot when possible). */
+export async function putBodyInChest(source: Installation, game: GameState, member: PartyMember, bodySlot: number,
+  chest: ChestContents, index?: number) {
+  const packet = member.equipment.find(entry => entry.slot === bodySlot);
+  if (!packet || !game.party?.includes(member)) return;
+  if ((packet.flags ?? 0) & CURSED) throw new Error(tr('Prokletý předmět nelze sundat.', 'A cursed item cannot be unequipped.'));
+  const { slot: _, ...removed } = packet;
+  const stackable = (await source.item(packet.item)).stackable;
+  const fits = (other: ItemPacket) => stackable && other.item === packet.item && other.count + packet.count <= STACK_LIMIT;
+  const target = index ?? [chest.slots.findIndex(fits), chest.slots.findIndex(other => !other.item)].find(found => found >= 0);
+  if (target === undefined) throw new Error(tr('Truhla je plná.', 'The chest is full.'));
+  const current = chest.slots[target];
+  if (current.item && fits(current)) {
+    chest.slots[target] = { ...current, count: current.count + packet.count };
+    member.equipment = member.equipment.filter(entry => entry !== packet);
+    await clampVitals(source, member);
+    return;
+  }
+  if (!current.item) {
+    chest.slots[target] = removed;
+    member.equipment = member.equipment.filter(entry => entry !== packet);
+    await clampVitals(source, member);
+    return;
+  }
+  const { count } = await resolveEquipTarget(source, game, member, current, bodySlot, packet);
+  if (current.count !== count) throw new Error(tr('Na toto místo se už nic nevejde.', 'There is no room for it here.'));
+  chest.slots[target] = removed;
+  member.equipment = [...member.equipment.filter(entry => entry !== packet), { ...current, count, slot: bodySlot }];
+  await clampVitals(source, member);
+}
+
+/** INVITEMS.C Drop_on_body_item with BODY_ITEM_DD_DATA_ID: moves or swaps equipped gear between body slots (same
+ *  character, e.g. finger-to-finger or hand-to-tail, or directly between two party members). */
+export async function moveBodyToBody(source: Installation, game: GameState, fromMember: PartyMember, fromSlot: number,
+  toMember: PartyMember, toSlot?: number) {
+  const packet = fromMember.equipment.find(entry => entry.slot === fromSlot);
+  if (!packet || !game.party?.includes(fromMember) || !game.party?.includes(toMember)) return;
+  if (fromMember === toMember && toSlot === fromSlot) return;
+  if ((packet.flags ?? 0) & CURSED) throw new Error(tr('Prokletý předmět nelze sundat.', 'A cursed item cannot be unequipped.'));
+  const ignore = fromMember === toMember ? packet : undefined;
+  const { slot, previous, count } = await resolveEquipTarget(source, game, toMember, packet, toSlot, ignore);
+  if (fromMember === toMember && slot === fromSlot) return;
+  if (previous) {
+    if ((previous.flags ?? 0) & CURSED) throw new Error(tr('Prokletý předmět nelze sundat.', 'A cursed item cannot be unequipped.'));
+    await resolveEquipTarget(source, game, fromMember, previous, fromSlot, packet);
+    if (fromMember === toMember) {
+      fromMember.equipment = [
+        ...fromMember.equipment.filter(entry => entry !== packet && entry !== previous),
+        { ...packet, count, slot },
+        { ...previous, slot: fromSlot },
+      ];
+    } else {
+      fromMember.equipment = [...fromMember.equipment.filter(entry => entry !== packet), { ...previous, slot: fromSlot }];
+      toMember.equipment = [...toMember.equipment.filter(entry => entry !== previous), { ...packet, count, slot }];
+    }
+  } else {
+    fromMember.equipment = fromMember.equipment.filter(entry => entry !== packet);
+    toMember.equipment = [...toMember.equipment, { ...packet, count, slot }];
+  }
+  await clampVitals(source, fromMember);
+  if (toMember !== fromMember) await clampVitals(source, toMember);
+}
+
 /** CHEST.C Put_item_in_chest: into a chest slot (onto a matching stack, else swapping), or the first fitting one. */
 export async function putInChest(source: Installation, game: GameState, chest: ChestContents, from: SlotRef, index?: number,
   pieces?: number) {
@@ -905,7 +1170,8 @@ async function clampVitals(source: Installation, member: PartyMember) {
   }
 }
 
-export async function equip(source: Installation, game: GameState, member: PartyMember, packet: ItemPacket, target?: number) {
+async function resolveEquipTarget(source: Installation, game: GameState, member: PartyMember, packet: ItemPacket,
+  target?: number, ignore?: PartyMember['equipment'][number]) {
   const item = await source.item(packet.item);
   const stats = member.stats;
   if (!game.party?.includes(member) || !stats || item.slot < 1 || item.slot > 10) throw new Error(tr('Tento předmět nelze nasadit.', 'This item cannot be equipped.'));
@@ -913,30 +1179,36 @@ export async function equip(source: Installation, game: GameState, member: Party
   if (!(item.classes & (1 << stats.profession)) || !(item.sex & (1 << stats.sex))) {
     throw new Error(tr('Tato postava nemůže předmět nosit.', 'This character cannot wear this item.'));
   }
-  const occupied = (slot: number) => member.equipment.find(packet => packet.slot === slot);
+  const occupied = (slot: number) => member.equipment.find(entry => entry.slot === slot && entry !== ignore);
   const slots = item.slot === 10 ? (stats.race === 1 ? [3, 2] : [3])
     : item.slot === 7 || item.slot === 9 ? [item.slot - 1, item.slot === 7 ? 8 : 6] : [item.slot - 1];
   if (stats.race !== 1 && slots[0] === 2) throw new Error(tr('Tato postava nemá ocas.', 'This character has no tail.'));
   if (target !== undefined && !slots.includes(target)) throw new Error(tr('Sem tento předmět nepatří.', 'This item does not go here.'));
-  const slot = target ?? slots.find(slot => !occupied(slot)) ?? slots[0];
+  const slot = target ?? slots.find(candidate => !occupied(candidate)) ?? slots[0];
   const previous = occupied(slot);
   if ((previous?.flags ?? 0) & CURSED) throw new Error(tr('Prokletý předmět nelze sundat.', 'A cursed item cannot be unequipped.'));
-  const hands = await Promise.all(member.equipment.filter(packet => packet !== previous).map(async packet =>
-    (await source.item(packet.item)).hands));
+  const hands = await Promise.all(member.equipment
+    .filter(entry => entry !== previous && entry !== ignore)
+    .map(async entry => (await source.item(entry.item)).hands));
   if (hands.reduce((a, b) => a + b, item.hands) > (stats.race === 1 ? 3 : 2)) {
     throw new Error(tr('Postava nemá dost volných rukou.', 'Not enough hands free.'));
   }
-  const draft = structuredClone(game.events);
   const count = item.type === 7 || (item.type === 6 && item.consumed) ? Math.min(packet.count, STACK_LIMIT) : 1;
+  return { item, slot, previous, count };
+}
+
+export async function equip(source: Installation, game: GameState, member: PartyMember, packet: ItemPacket, target?: number) {
+  const { slot, previous, count } = await resolveEquipTarget(source, game, member, packet, target);
+  const draft = structuredClone(game.events);
   if (!removePacket(draft, { ...packet, count })) throw new Error(tr('Předmět už v batohu není.', 'The item is no longer in the backpack.'));
-  if (previous && !await canStore(source, draft, game.party.length, [previous])) throw new Error(tr('Batoh je plný.', 'The backpack is full.'));
+  if (previous && !await canStore(source, draft, game.party!.length, [previous])) throw new Error(tr('Batoh je plný.', 'The backpack is full.'));
   if (previous) {
     const { slot: _, ...removed } = previous;
     storePacket(draft, removed);
   }
   game.events.inventory = draft.inventory;
   game.events.packets = draft.packets;
-  member.equipment = [...member.equipment.filter(packet => packet !== previous), { ...packet, count, slot }];
+  member.equipment = [...member.equipment.filter(entry => entry !== previous), { ...packet, count, slot }];
   await clampVitals(source, member);
   return count;
 }
@@ -1144,6 +1416,25 @@ export async function nextHour(source: Installation, game: GameState, { waiting 
       const left = (charges + 255) % 256;
       if (left) packet.charges = left;
       else member.equipment.splice(member.equipment.indexOf(packet), 1);
+    }
+    const backpack = game.events.backpacks?.get(member.id);
+    if (!backpack) continue;
+    for (let slot = 0; slot < backpack.length; slot++) {
+      const packet = backpack[slot];
+      if (!packet?.item || !packet.count) continue;
+      if ((await source.item(packet.item)).type !== LIGHT_ITEM) continue;
+      const charges = packet.charges ?? 0;
+      if (charges === 255) continue;
+      const left = (charges + 255) % 256;
+      if (left) {
+        removePacket(game.events, packet);
+        const updated = { ...packet, charges: left };
+        storePacket(game.events, updated);
+        backpack[slot] = updated;
+      } else {
+        removePacket(game.events, packet);
+        backpack[slot] = emptySlot();
+      }
     }
   }
   // Do_poison_logic: max(1, rand() % 6) life points for every poisoned member still standing.

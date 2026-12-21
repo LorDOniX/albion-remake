@@ -31,7 +31,7 @@ export class Cinematic implements ScriptCinematic {
   private readonly layer = document.createElement('canvas');
   private readonly pictures = new Map<number, Promise<ReturnType<typeof readPicture>>>();
   private palette: Uint8Array;
-  private animation?: { flic: Flic; x: number; y: number; mode: number };
+  private animation?: { flic: Flic; x: number; y: number; mode: number; backdrop?: ImageData };
   /** HD mode: every picture upscaled on the GPU onto a canvas over the original one, which stays hidden. */
   private hd?: PixelArtUpscaler;
 
@@ -78,7 +78,7 @@ export class Cinematic implements ScriptCinematic {
     }
   }
 
-  async background(picture?: number, color?: number) {
+  async background(picture?: number, color?: number, x = 0, y = 0) {
     this.ctx.clearRect(0, 0, WIDTH, HEIGHT);
     this.canvas.hidden = picture === undefined && color === undefined;
     if (picture !== undefined) {
@@ -86,16 +86,17 @@ export class Cinematic implements ScriptCinematic {
         const { image, palette } = await this.picture(picture);
         this.palette = palette;
         this.ctx.fillStyle = '#000';
-        this.ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        this.ctx.putImageData(new ImageData(rgba(image.frames[0], palette), image.width, image.height), 0, 0);
+        this.ctx.fillRect(0, 0, WIDTH, y + image.height <= MAP_HEIGHT ? MAP_HEIGHT : HEIGHT);
+        this.ctx.putImageData(new ImageData(rgba(image.frames[0], palette), image.width, image.height), x, y);
       } catch (error) {
         this.canvas.hidden = true;
         this.diagnostic(`Obrázek ${picture}: ${String(error)}`);
       }
     } else if (color !== undefined) {
+      // SCRIPT.C Fill_screen_script_command_handler: clears the 360 × 192 map area, leaving the status bar below.
       const [r, g, b] = this.palette.subarray(color * 3, color * 3 + 3);
       this.ctx.fillStyle = color === 0 ? '#000' : `rgb(${r} ${g} ${b})`;
-      this.ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      this.ctx.fillRect(0, 0, WIDTH, MAP_HEIGHT);
     }
     this.present();
   }
@@ -104,7 +105,9 @@ export class Cinematic implements ScriptCinematic {
     this.stop();
     try {
       const bytes = await this.source.flic(id);
-      this.animation = { flic: new Flic(bytes, this.palette), x, y, mode };
+      const full = (mode & 0x7f) === 3;
+      const backdrop = full ? undefined : this.ctx.getImageData(0, 0, WIDTH, HEIGHT);
+      this.animation = { flic: new Flic(bytes, this.palette), x, y, mode, backdrop };
     } catch (error) {
       this.diagnostic(`Animace ${id}: ${String(error)}`);
     }
@@ -113,14 +116,14 @@ export class Cinematic implements ScriptCinematic {
   async play(frames?: number, repetitions = 1) {
     const animation = this.animation;
     if (!animation) return;
-    const { flic, x, y, mode } = animation;
+    const { flic, x, y, mode, backdrop } = animation;
     const full = (mode & 0x7f) === 3;
     const width = Math.min(flic.width, WIDTH - x);
     const height = Math.min(flic.height, (full ? HEIGHT : MAP_HEIGHT) - y);
     if (width <= 0 || height <= 0) return;
     // OUTSIDE_MAP_PLAY_MODE covers only the animation's own area; the status area below a 360 × 192 one stays visible.
     if (full) this.ctx.clearRect(0, 0, WIDTH, HEIGHT);
-    const backdrop = this.ctx.getImageData(0, 0, WIDTH, HEIGHT);
+    const base = backdrop ?? this.ctx.getImageData(0, 0, WIDTH, HEIGHT);
     this.layer.width = flic.width;
     this.layer.height = flic.height;
     const layer = this.layer.getContext('2d')!;
@@ -132,7 +135,7 @@ export class Cinematic implements ScriptCinematic {
         if (full) {
           this.ctx.fillStyle = '#000';
           this.ctx.fillRect(x, y, width, height);
-        } else this.ctx.putImageData(backdrop, 0, 0);
+        } else this.ctx.putImageData(base, 0, 0);
         const pixels = new ImageData(rgba(flic.pixels, flic.palette, full ? undefined : 0), flic.width, flic.height);
         layer.putImageData(pixels, 0, 0);
         this.ctx.drawImage(this.layer, 0, 0, width, height, x, y, width, height);
@@ -156,10 +159,25 @@ export class Cinematic implements ScriptCinematic {
       await wait(ticks * 1000 / 60);
       return;
     }
-    this.next.hidden = false;
-    this.next.focus({ preventScroll: true });
-    await new Promise<void>(resolve => this.next.addEventListener('click', () => resolve(), { once: true }));
-    this.next.hidden = true;
+    // SCRIPT.C Pause 0 -> Wait_4_user: wait for any click or key without an extra web button.
+    const host = this.canvas.parentElement;
+    host?.toggleAttribute('data-waiting', true);
+    await new Promise<void>(resolve => {
+      const done = (event: Event) => {
+        if (event instanceof KeyboardEvent) {
+          if (event.repeat || !['Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+          event.stopPropagation();
+        }
+        if (event instanceof PointerEvent && event.button !== 0) return;
+        event.preventDefault();
+        window.removeEventListener('pointerup', done, true);
+        window.removeEventListener('keydown', done, true);
+        resolve();
+      };
+      window.addEventListener('pointerup', done, true);
+      window.addEventListener('keydown', done, true);
+    });
+    host?.toggleAttribute('data-waiting', false);
   }
 
   async fade(color: 'black' | 'white', entering: boolean) {

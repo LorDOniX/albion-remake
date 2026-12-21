@@ -15,9 +15,11 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; }
+body { margin: 0; caret-color: transparent; }
+.game-screen, dialog { user-select: none; caret-color: transparent; }
+input, textarea, [contenteditable="true"] { caret-color: auto; user-select: text; }
 button, input, select { font: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; user-select: none; }
 button:disabled { cursor: default; opacity: .48; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .eyebrow, .label, .minimap span {
@@ -270,7 +272,8 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
   clip-path: inset(0 0 calc((240 - var(--covered, 0)) / 240 * 100%) 0);
 }
 #cinematic-next { position: absolute; bottom: 3%; right: 3%; z-index: 7; }
-#map-message[data-cinematic] { margin: auto auto min(5vh, 28px); }
+.game-frame[data-waiting], .game-frame[data-waiting] * { cursor: var(--dos-cursor-click, var(--dos-cursor, pointer)); }
+#map-message[data-cinematic]:not([data-dos]) { margin: auto auto min(5vh, 28px); }
 #map-message[data-cinematic]::backdrop { background: transparent; }
 .hud {
   --dos-px: calc(100cqw / 360);

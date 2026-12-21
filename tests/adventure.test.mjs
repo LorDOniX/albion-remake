@@ -868,6 +868,13 @@ test('game-settings hold the values of the original game files', async () => {
     }
   }
   for (const { id } of await source.itemsList()) assert.deepEqual(await source.item(id), await source.originalItem(id), `item ${id}`);
+  // GAME.H Item_data.Nr_frames (byte 29): animated icons such as burning torch (8 frames) and lit light staff (2 frames).
+  assert.equal((await source.item(101)).iconFrames, 1);
+  assert.equal((await source.item(102)).iconFrames, 8);
+  assert.equal((await source.item(269)).iconFrames, 3);
+  assert.equal((await source.item(344)).iconFrames, 6);
+  assert.equal((await source.item(385)).iconFrames, 3);
+  assert.equal((await source.item(394)).iconFrames, 2);
   for (const { id } of await source.spellsList()) assert.deepEqual(await source.spell(id), await source.originalSpell(id), `spell ${id}`);
   // The green healing potion's event adds 25 % of the maximum life points, as potions.json says.
   const potion = Uint8Array.of(8, 2, 6, 7, 0, 0, 0, 0, 25, 0);
@@ -2413,7 +2420,7 @@ const crossBoulderBelt = once(async () => {
   await route.travel(4, 7);
   assert.equal(route.world.map.id, 233);
   await route.travel(36, 12);
-  await route.wait(1);
+  if (game.events.hour !== 12) await route.wait((36 - game.events.hour) % 24);
   route.pending[208] = ['answer:11', 'answer:10'];
   await route.meet(208);
   assert.ok(game.events.switches.has(236));

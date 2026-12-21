@@ -1,7 +1,7 @@
 .context-menu {
   position: fixed; inset: auto; margin: 0; z-index: 30; min-width: 190px; padding: 6px; color: var(--ink, #f3e9cc);
   background: var(--slab-bg, #4b4840); border: 3px ridge #8d8571; border-radius: 3px; box-shadow: 0 8px 26px #000c;
-  font: 15px var(--albion-font);
+  font: 15px var(--albion-font); user-select: none; caret-color: transparent;
 }
 .context-title { padding: 3px 8px 6px; color: var(--gold); font-weight: 700; text-align: center; border-bottom: 1px solid #8d857199; margin-bottom: 4px; }
 .context-menu button {

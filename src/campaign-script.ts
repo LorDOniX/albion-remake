@@ -9,7 +9,7 @@ export type ScriptLocation = { mapId: number; position: Spawn };
 
 export interface ScriptCinematic {
   loadPalette?(id: number): Promise<void>;
-  background(picture?: number, color?: number): Promise<void>;
+  background(picture?: number, color?: number, x?: number, y?: number): Promise<void>;
   start(id: number, x: number, y: number, mode: number): Promise<void>;
   play(frames?: number, repetitions?: number): Promise<void>;
   stop(): void;
@@ -128,7 +128,7 @@ export async function runScript(id: number, bytes: Uint8Array, start: ScriptLoca
       case 'show_pic':
         await flush();
         frame.picture = a; frame.blank = false;
-        await cinematic?.background(a);
+        await cinematic?.background(a, undefined, b, c);
         break;
       case 'show_map':
         await flush();
@@ -182,8 +182,9 @@ export async function runScript(id: number, bytes: Uint8Array, start: ScriptLoca
         break;
       }
       case 'update':
-        if (cinematic) { await flush(true); if (a > 0) await cinematic.pause(a); }
-        else if (view.wait) { await flush(true); await view.wait(a); }
+        await flush(true);
+        if (view.wait) await view.wait(a);
+        else if (cinematic && a > 0) await cinematic.pause(a);
         break;
       case 'fade_to_black': case 'fade_to_white':
         await flush();
@@ -197,7 +198,7 @@ export async function runScript(id: number, bytes: Uint8Array, start: ScriptLoca
         break;
       case 'wipe':
         await flush();
-        if (!cinematic) await view.wipe?.(1);
+        await view.wipe?.(1);
         break;
     }
   }

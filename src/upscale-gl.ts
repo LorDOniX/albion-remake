@@ -15,7 +15,7 @@ uniform ivec2 uSize;
 uniform int uOutHeight;
 uniform bool uFlip;
 out vec4 colour;
-vec3 px(ivec2 at) { return texelFetch(uSource, clamp(at, ivec2(0), uSize - 1), 0).rgb; }
+vec4 px(ivec2 at) { return texelFetch(uSource, clamp(at, ivec2(0), uSize - 1), 0); }
 // xBR's distance: luma, blue and red difference weighted 48 : 7 : 6.
 float d(vec3 a, vec3 b) {
   vec3 c = a - b;
@@ -29,9 +29,16 @@ void main() {
   if (uFlip) o.y = uOutHeight - 1 - o.y;
   ivec2 p = o / 2, corner = o - p * 2;
   ivec2 dir = ivec2(corner.x == 1 ? 1 : -1, corner.y == 1 ? 1 : -1);
-  vec3 E = px(p), F = px(p + ivec2(1, 0) * dir), H = px(p + ivec2(0, 1) * dir), I = px(p + dir);
-  vec3 B = px(p + ivec2(0, -1) * dir), D = px(p + ivec2(-1, 0) * dir), C = px(p + ivec2(1, -1) * dir), G = px(p + ivec2(-1, 1) * dir);
-  vec3 F4 = px(p + ivec2(2, 0) * dir), I4 = px(p + ivec2(2, 1) * dir), H5 = px(p + ivec2(0, 2) * dir), I5 = px(p + ivec2(1, 2) * dir);
+  vec4 E4 = px(p);
+  if (E4.a < 0.5) { colour = vec4(0.0); return; }
+  vec3 E = E4.rgb;
+  vec4 Fc = px(p + ivec2(1, 0) * dir), Hc = px(p + ivec2(0, 1) * dir);
+  vec3 F = Fc.a < 0.5 ? E : Fc.rgb, H = Hc.a < 0.5 ? E : Hc.rgb;
+  vec3 I = px(p + dir).rgb;
+  vec3 B = px(p + ivec2(0, -1) * dir).rgb, D = px(p + ivec2(-1, 0) * dir).rgb;
+  vec3 C = px(p + ivec2(1, -1) * dir).rgb, G = px(p + ivec2(-1, 1) * dir).rgb;
+  vec3 F4 = px(p + ivec2(2, 0) * dir).rgb, I4 = px(p + ivec2(2, 1) * dir).rgb;
+  vec3 H5 = px(p + ivec2(0, 2) * dir).rgb, I5 = px(p + ivec2(1, 2) * dir).rgb;
   float across = d(E, C) + d(E, G) + d(I, F4) + d(I, H5) + 4.0 * d(H, F);
   float along = d(H, D) + d(H, I5) + d(F, I4) + d(F, B) + 4.0 * d(E, I);
   bool edge = across < along && !eq(E, F) && !eq(E, H)
@@ -50,7 +57,7 @@ export class PixelArtUpscaler {
   private uniforms: Record<'size' | 'outHeight' | 'flip', WebGLUniformLocation | null>;
 
   constructor() {
-    const gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false });
+    const gl = this.canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: false });
     if (!gl) throw new Error(tr('WebGL 2 není dostupný.', 'WebGL 2 is not available.'));
     this.gl = gl;
     const shader = (type: number, text: string) => {

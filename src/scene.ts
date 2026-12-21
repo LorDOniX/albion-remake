@@ -5,7 +5,7 @@ import { INTERACTION_KEYS, MANIPULATE, type Interaction, type Spawn } from './ev
 import type { EventProgress, ViewPose } from './state.ts';
 import { NpcClock, OBJECT_NPC, type MapNpc } from './npcs.ts';
 import { animationTick, cyclePalette, engineShade, nextShadeFactor, wallShadeOffset } from './lighting.ts';
-import { BLOCKS_WALKING, canStand, FIRST_WALL, visionClear, type Surface, type World3D } from './map.ts';
+import { BLOCKS_WALKING, canStand, FIRST_WALL, isBlocked, visionClear, type Surface, type World3D } from './map.ts';
 import { cycledShadeTable, cyclesThroughTable, SHADE_LEVELS, shadeTable, transparentTable } from './shade-table.ts';
 
 type Corner = [number, number, number];
@@ -299,7 +299,7 @@ export class MapScene {
     this.shade = undefined;
     this.fogColor = undefined;
     this.shadeTarget = undefined;
-    this.refresh(world);
+    this.refresh(world, false);
     this.reset();
   }
 
@@ -413,7 +413,7 @@ export class MapScene {
     }
   }
 
-  refresh(world: World3D) {
+  refresh(world: World3D, keepPose = true) {
     if (this.hdCanvasMapId !== world.map.id) {
       this.clearHdCanvasCache();
       this.hdCanvasMapId = world.map.id;
@@ -612,6 +612,7 @@ export class MapScene {
       mesh.userData.cells = cells;
       this.group.add(mesh);
     }
+    if (keepPose) this.nudgeOutOfCollision();
     this.lastPose = '';
   }
 
@@ -707,6 +708,7 @@ export class MapScene {
   restorePose(pose: ViewPose) {
     this.setPosition(pose.x, pose.z, pose.yaw, pose.horizonY);
     this.pitch = pose.pitch;
+    this.nudgeOutOfCollision();
   }
 
   /** NPCS.C Monster_is_watching: a chasing monster or object sees the party. */
@@ -949,6 +951,51 @@ export class MapScene {
   private canMove(x: number, z: number) {
     return this.world && canStand(this.world, x, z, RADIUS) && !this.obstacles.some(object =>
       Math.abs(object.x - x) < object.halfWidth + RADIUS && Math.abs(object.z - z) < object.halfWidth + RADIUS);
+  }
+
+  /** If a map change (e.g. a wall collapsing behind the party) or a restored pose leaves the camera inside a wall's
+   *  collision margin, push it gently to the nearest valid spot on the current tile (or an adjacent open tile). */
+  private nudgeOutOfCollision() {
+    const world = this.world;
+    if (!world) return;
+    const position = this.camera.position;
+    if (this.canMove(position.x, position.z)) return;
+    const col = Math.floor(position.x), row = Math.floor(position.z);
+    const margin = RADIUS + 0.01;
+    let nx = position.x, nz = position.z;
+    if (isBlocked(world, col - 1, row)) nx = Math.max(nx, col + margin);
+    if (isBlocked(world, col + 1, row)) nx = Math.min(nx, col + 1 - margin);
+    if (isBlocked(world, col, row - 1)) nz = Math.max(nz, row + margin);
+    if (isBlocked(world, col, row + 1)) nz = Math.min(nz, row + 1 - margin);
+    if (this.canMove(nx, nz)) {
+      position.x = nx;
+      position.z = nz;
+      return;
+    }
+    const cx = col + 0.5, cz = row + 0.5;
+    for (let i = 1; i <= 8; i++) {
+      const t = i / 8;
+      const tx = nx + (cx - nx) * t, tz = nz + (cz - nz) * t;
+      if (this.canMove(tx, tz)) {
+        position.x = tx;
+        position.z = tz;
+        return;
+      }
+    }
+    let best: { x: number; z: number; d: number } | undefined;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dz) continue;
+        const tx = col + dx + 0.5, tz = row + dz + 0.5;
+        if (!this.canMove(tx, tz)) continue;
+        const d = Math.hypot(tx - position.x, tz - position.z);
+        if (!best || d < best.d) best = { x: tx, z: tz, d };
+      }
+    }
+    if (best) {
+      position.x = best.x;
+      position.z = best.z;
+    }
   }
 
   private resize = () => {
@@ -1224,6 +1271,7 @@ export class MapScene {
     // MAP.C Before_move: an overweight member keeps the party from moving; turning still works.
     if (!this.halted && (dx || dz) && this.moveBlocked) this.moveBlocked();
     else if (!this.halted && (dx || dz)) {
+      if (!this.canMove(position.x, position.z)) this.nudgeOutOfCollision();
       const previous = this.tilePosition();
       if (dx && this.canMove(position.x + dx, position.z)) position.x += dx;
       if (dz && this.canMove(position.x, position.z + dz)) position.z += dz;

@@ -28,7 +28,7 @@ import { SpecialItemHud } from './special-item-hud.ts';
 import { newGame, startOriginalGame, TORONTO_START, type GameState, type LocatedSound, type PartyMember } from './state.ts';
 import { MONSTER_DELAY_STEPS, npcKey, npcPosition, NpcSounds, readNpcCharacter, type MapNpc } from './npcs.ts';
 import { advanceTime, nextHour, overweightMember, potionChange, STEPS_PER_HOUR, alterResources, applyCharacterChange, arrangeBackpacks, canTake, changePacket, checkLevels, chestContents, confiscateEquipment, dismissMember, effectiveStats, equippedCount, partyCanSee, partyLight,
-  goldLabel, hydrateParty, itemPacketAt, memberItems, partyLeader, partyTotal, recruit, setPartyLeader, springTrap, stepMs, TICK_MS, timeLabel, walkingOrder, type ItemLocation } from './party.ts';
+  goldLabel, hydrateParty, itemPacketAt, memberItems, partyLeader, partyTotal, recruit, setPartyLeader, springTrap, stepMs, TICK_MS, timeLabel, transformInventoryItem, walkingOrder, type ItemLocation } from './party.ts';
 import { castField, spellArea, spellBook, spellClass, SPELLS_PER_CLASS } from './magic.ts';
 import { runPlace, type PlaceUi } from './places.ts';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES, isDifficulty, setDifficulty, settings, type Difficulty } from './game-settings.ts';
@@ -381,8 +381,6 @@ function displayMap(current: World, spawn?: Spawn) {
   canvas.hidden = !scene || current.kind !== '3d';
   canvas2D.hidden = current.kind !== '2d';
   element('empty').hidden = Boolean(scene);
-  void applyLight(true);
-  playMapMusic();
 }
 
 /** MAP.C Set_music: the current map's song and ambient song. */
@@ -511,6 +509,9 @@ async function openMap(id: number, { destination, restored, fresh }: MapOptions 
       mapLightState = restored ? game.events.lightState : undefined;
       for (const sound of locatedSounds) located.add(sound, sound.x, sound.y);
     }
+    await applyLight(true);
+    scene3D?.snapShade();
+    playMapMusic();
     if (scene) {
       const { x, z, yaw } = scene.getPose();
       updatePose(x, z, yaw);
@@ -1163,11 +1164,11 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
   }
   // DOS look over the game or the inventory: a framed text window at the top of the view (TEXTWIN.C), with the
   // speaker's portrait on its left, or a requester in the middle (BOOLREQ.C, INPUTNR.C) when something is to be chosen.
-  // Script pictures, cinematics and screens outside the game keep the plain dialog.
+  // Inline map figures and screens outside the game keep the plain dialog.
   const inventory = document.querySelector<HTMLElement>('#party-screen[data-inventory][open] .dos-inventory');
   const frame = gameScreen.hidden ? undefined : gameScreen.querySelector<HTMLElement>('.game-frame');
   const overlay = inventory ?? frame ?? undefined;
-  const dos = Boolean(overlay && !figure && !script?.picture && !script?.cinematic && !script?.blank);
+  const dos = Boolean(overlay && !figure && !script?.picture);
   const asking = Boolean(choices.length || numberInput);
   const requester = dos && asking && !portrait;
   // A yes/no question needs no extra cancel button; other choices keep one.
@@ -1209,13 +1210,17 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
   }
   const proceed = (event: Event) => {
     if (event instanceof KeyboardEvent) {
-      if (event.repeat || !['Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      if (event.repeat) return;
+      // Let native <dialog> Escape handling close only this top dialog so Chromium's CloseWatcher never
+      // cancels an open #party-screen underneath on keyup.
+      if (event.key === 'Escape') return;
+      if (!['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.stopPropagation();
     }
     event.preventDefault();
     const line = parseFloat(getComputedStyle(body).lineHeight) || 1;
     const more = body.scrollHeight - (body.scrollTop + body.clientHeight) > line / 2;
-    if (more && !(event instanceof KeyboardEvent && event.key === 'Escape')) {
+    if (more) {
       const page = Math.max(line, Math.floor(body.clientHeight / line) * line);
       body.scrollTop = Math.min(body.scrollTop + page, body.scrollHeight - body.clientHeight);
       return;
@@ -1469,15 +1474,25 @@ async function useInventoryItem(source: Installation, owner: PartyMember, at: It
   await eventState.run(map, set.start, position, {
     ...effects,
     changeCharacter: data => changeCharacter(source, potionChange(used.item, data), { owner: owner.id, subject: subject.id }),
+    async changeUsedItem(nextItemId) {
+      const ok = await transformInventoryItem(source, game, at, nextItemId);
+      if (!ok) {
+        const full = await source.systemText(752).catch(() => undefined) ?? '%s nemá v batohu dost místa!';
+        await showMessage(item.name, full.replace(/%s/g, owner.name));
+      }
+      return ok;
+    },
     async text(id, speaker, npcSpeaker, raw) {
       if (raw === undefined || npcSpeaker) await effects.text(id, speaker, npcSpeaker, raw);
       else await showMessage(drinker ? subject.name : item.name, parseDialogueText(raw, cast));
     },
-  }, { x: position.x, y: position.y, trigger: 0 }, set);
+  }, { x: position.x, y: position.y, trigger: USE_ITEM, item: used.item }, set);
   const packet = packetAt();
   if (item.consumed && packet?.item === used.item) {
     await changePacket(source, game, at, packet.count > 1 ? { ...packet, count: packet.count - 1 } : undefined);
   }
+  await applyLight(true);
+  scene3D?.snapShade();
 }
 
 function inventoryActions(source: Installation, mapFlags: number) {
@@ -1779,15 +1794,17 @@ function runActivity(work: () => Promise<unknown>, restoreFocus = true) {
 let scriptDepth = 0;
 // A Main_loop frame of the DOS version while a script runs, as the 2D map's own frame (scene2d FRAME_MS).
 const SCRIPT_FRAME_MS = 50;
+let activeCinematic: Cinematic | undefined;
 
 async function playCampaignScript(source: Installation, map: World['map'], id: number, position: Spawn) {
   if (scriptDepth >= 8) throw new Error(`Mapa ${map.id}: příliš hluboké volání scénáře ${id}.`);
   scriptDepth++;
   const view = scene === scene2D ? scene2D : undefined;
-  const cinematic = (id === 59 || id === 61) && world
-    ? new Cinematic(source, element('cinematic-frame'), element('cinematic-fade'), element('cinematic-next'),
+  const ownsCinematic = !activeCinematic && Boolean(world);
+  const cinematic = activeCinematic ?? (world
+    ? activeCinematic = new Cinematic(source, element('cinematic-frame'), element('cinematic-fade'), element('cinematic-next'),
       world.palette, message => reportDiagnostic(`Mapa ${map.id}, scénář ${id}, ${message}`))
-    : undefined;
+    : undefined);
   try {
     const [script, texts] = await Promise.all([source.entry('SCRIPT', id), source.mapTexts(map.id)]);
     const portraits = new Map<number, Promise<{ name: string; portrait: number }>>();
@@ -1910,7 +1927,10 @@ async function playCampaignScript(source: Installation, map: World['map'], id: n
     reportDiagnostic(message);
     throw new Error(message);
   } finally {
-    cinematic?.close();
+    if (ownsCinematic) {
+      cinematic?.close();
+      activeCinematic = undefined;
+    }
     if (world?.map.id === map.id) view?.setScriptView();
     scriptDepth--;
   }
@@ -2541,7 +2561,11 @@ function openInventory(memberId?: number) {
   const source = installation;
   const palette = world.palette;
   const actions = inventoryActions(source, world.map.flags);
-  void runActivity(() => showParty(source, game, palette, memberId, actions));
+  void runActivity(async () => {
+    await showParty(source, game, palette, memberId, actions);
+    await applyLight(true);
+    scene3D?.snapShade();
+  });
 }
 
 async function waitHours() {

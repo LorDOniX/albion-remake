@@ -86,6 +86,7 @@
 .dos-temp-spells { display: grid; grid-template-rows: repeat(3, calc(10 * var(--dos-px))); margin: 0; padding: 0; list-style: none; }
 .dos-temp-spells li { display: grid; grid-template-columns: calc(60 * var(--dos-px)) auto; white-space: nowrap; }
 .dos-body-border { box-shadow: var(--dos-edge); pointer-events: none; }
+.dos-body-drop[data-drop-target] { background: #78603d33; }
 .dos-inventory .inv-slot {
   width: calc(17 * var(--dos-px)); height: calc(19 * var(--dos-px));
   border: 0; border-radius: 0; background: none; color: inherit;

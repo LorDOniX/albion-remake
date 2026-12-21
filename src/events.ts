@@ -303,6 +303,8 @@ export type EventEffects = {
   pickup?(loot: Loot, progress: EventProgress): Promise<boolean>;
   pickupAnimation?(at: { x: number; y: number; npc?: number }): (loot: Loot) => Promise<void>;
   useEquipped?(at: ItemLocation, id: number, consume: boolean): Promise<boolean>;
+  /** QUERMOD.C Change_Used_Item_event: turns one piece of the used item into `nextItemId` in the owner's backpack. */
+  changeUsedItem?(nextItemId: number): Promise<boolean>;
   unlock(key: number, inventory: ReadonlyMap<number, number>, description?: number): Promise<{ consumed: boolean } | undefined>;
 };
 
@@ -985,7 +987,11 @@ export class MapEventState {
         case CHANGE_USED_ITEM:
           // QUERMOD.C Change_Used_Item_event: the item just used turns into the one in word 6.
           success = false;
-          if (target.trigger === USE_ITEM && target.item) {
+          if (effects.changeUsedItem) {
+            await flush();
+            success = await effects.changeUsedItem(argument);
+            rebase();
+          } else if (target.trigger === USE_ITEM && target.item) {
             await adjustItems(target.item, 5, 1);
             success = await adjustItems(argument, 4, 1, true) !== false;
           }

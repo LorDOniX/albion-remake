@@ -7,10 +7,11 @@ import { readItemUse } from './events.ts';
 import { learnFromScroll, spellClass } from './magic.ts';
 import { INVENTORY_SYMBOLS } from './inventory-symbols.ts';
 import { arrangeBackpacks, ATTRIBUTES, BODY, carriedWeight, changePacket, chestEmpty, combatLootContents, CONDITIONS, discardChestItem, discardItem, effectiveStats,
-  equipFromBackpack, FORMATION_COLUMNS, FORMATION_SIZE, giveItem, goldLabel, ITEM_TYPES, merchantPrice, merchantStock, moveInChest, moveItem,
+  FORMATION_COLUMNS, FORMATION_SIZE, goldLabel, ITEM_TYPES, liftItemPacket, merchantPrice, merchantStock,
   backpackRoom, buyInto, itemPacketAt, merchantSaleRoom,
-  partyFormation, partyLeader, partyTotal, restHours, restParty, putInChest, PROFESSIONS, RACES, sell, sellFromBackpack, setPartyLeader, SKILLS, takeFromChest,
-  RESOURCE_WEIGHT, takeFromChestTo, transferResource, unequipTo, type ItemLocation, type Resource, type ResourceBalance, type SlotRef } from './party.ts';
+  partyFormation, partyLeader, partyTotal, placePacketInBackpack, placePacketInChest, placePacketInMemberBackpack, placePacketOnBody,
+  restHours, restParty, PROFESSIONS, RACES, sell, sellFromBackpack, setPartyLeader, SKILLS, STACK_LIMIT, storePacket,
+  RESOURCE_WEIGHT, transferResource, type ItemLocation, type Resource, type ResourceBalance, type SlotRef } from './party.ts';
 import type { ChestContents, GameState, PartyMember, Rating } from './state.ts';
 import { contextMenu, imageCanvas, type MenuItem } from './ui.ts';
 import { copyCanvas, cssImage, hdImageCanvas, interfaceHdReady, shownSize } from './hd.ts';
@@ -140,32 +141,98 @@ function enlarged(image: IndexedImage, palette: Uint8Array) {
   return indexedImage(pixels, width, height, 1, false, 'Zvětšená grafika');
 }
 
+const ITEM_ANIMATION_MS = 100;
+
+interface AnimatedIcon {
+  canvas: HTMLCanvasElement;
+  frames: HTMLCanvasElement[];
+  mounted: boolean;
+  createdAt: number;
+}
+
+const animatedIcons = new Set<AnimatedIcon>();
+const animatedIconFrames = new WeakMap<HTMLCanvasElement, HTMLCanvasElement[]>();
+let animatedIconTimer: number | undefined;
+let animatedIconTick = 0;
+
+function tickAnimatedIcons() {
+  animatedIconTick++;
+  const now = performance.now();
+  for (const entry of animatedIcons) {
+    if (entry.canvas.isConnected) {
+      entry.mounted = true;
+    } else if (entry.mounted || now - entry.createdAt > 5000) {
+      animatedIcons.delete(entry);
+      continue;
+    }
+    const frame = entry.frames[animatedIconTick % entry.frames.length];
+    const context = entry.canvas.getContext('2d');
+    if (context && frame) {
+      context.clearRect(0, 0, entry.canvas.width, entry.canvas.height);
+      context.drawImage(frame, 0, 0, entry.canvas.width, entry.canvas.height);
+    }
+  }
+  if (!animatedIcons.size && animatedIconTimer !== undefined) {
+    window.clearInterval(animatedIconTimer);
+    animatedIconTimer = undefined;
+  }
+}
+
+function animateIconCanvas(frames: HTMLCanvasElement[]) {
+  const initial = frames[animatedIconTick % frames.length] ?? frames[0];
+  const canvas = copyCanvas(initial);
+  canvas.setAttribute('aria-hidden', 'true');
+  if (frames.length > 1) {
+    animatedIconFrames.set(canvas, frames);
+    animatedIcons.add({ canvas, frames, mounted: false, createdAt: performance.now() });
+    if (animatedIconTimer === undefined) {
+      animatedIconTimer = window.setInterval(tickAnimatedIcons, ITEM_ANIMATION_MS);
+    }
+  }
+  return canvas;
+}
+
 function artCache(source: Installation, palette: Uint8Array) {
   const caches = new Map<string, Promise<HTMLCanvasElement | undefined>>();
-  const cached = (key: string, load: () => Promise<HTMLCanvasElement>) => {
+  const loadCached = (key: string, load: () => Promise<HTMLCanvasElement>) => {
     let entry = caches.get(key);
     if (!entry) {
       entry = load().catch(() => undefined);
       caches.set(key, entry);
     }
-    return entry.then(canvas => {
-      if (!canvas) return;
-      const copy = copyCanvas(canvas);
-      copy.setAttribute('aria-hidden', 'true');
-      return copy;
-    });
+    return entry;
   };
+  const cached = (key: string, load: () => Promise<HTMLCanvasElement>) => loadCached(key, load).then(canvas => {
+    if (!canvas) return;
+    const copy = copyCanvas(canvas);
+    copy.setAttribute('aria-hidden', 'true');
+    return copy;
+  });
+  const loadIconFrame = (index: number, large: boolean) => loadCached(`i${index}:${large}`, async () => {
+    const image = await source.itemIcon(index);
+    // Keep the authentic beveled 4×4 block enlargement (Draw_enlarged_block) in Examine Item even in HD.
+    if (large) return imageCanvas(enlarged(image, palette), palette, 0);
+    await interfaceHdReady([image.key]);
+    return hdImageCanvas(image, palette, 0, 0, image.width) ?? imageCanvas(image, palette, 0);
+  });
   return {
     source,
     palette,
-    // An HD image (hd.ts) when the pack has one; the large view then shows it instead of the shaded enlargement.
-    icon: (index: number, large = false) => cached(`i${index}:${large}`, async () => {
-      const image = await source.itemIcon(index);
-      // Keep the authentic beveled 4×4 block enlargement (Draw_enlarged_block) in Examine Item even in HD.
-      if (large) return imageCanvas(enlarged(image, palette), palette, 0);
-      await interfaceHdReady([image.key]);
-      return hdImageCanvas(image, palette, 0, 0, image.width) ?? imageCanvas(image, palette, 0);
-    }),
+    // An HD image (hd.ts) when the pack has one; multi-frame items (burning torch, light staff, seeds) cycle ITEMGFX frames.
+    icon: async (index: number, large = false, frames = 1) => {
+      if (frames <= 1) {
+        const canvas = await loadIconFrame(index, large);
+        if (!canvas) return;
+        const copy = copyCanvas(canvas);
+        copy.setAttribute('aria-hidden', 'true');
+        return copy;
+      }
+      const loaded = (await Promise.all(
+        Array.from({ length: frames }, (_, offset) => loadIconFrame(index + offset, large)),
+      )).filter((canvas): canvas is HTMLCanvasElement => Boolean(canvas));
+      if (!loaded.length) return;
+      return animateIconCanvas(loaded);
+    },
     portrait: (id: number, large = false) => cached(`p${id}:${large}`, async () => {
       const image = await source.portrait(id);
       // Keep the authentic beveled 4×4 block enlargement (Draw_enlarged_block) on the left inventory panel even in HD.
@@ -203,7 +270,7 @@ async function itemButton(source: Installation, art: Art, packet: ItemPacket | u
   slot.type = 'button';
   if (packet?.item && packet.count) {
     const item = await source.item(packet.item);
-    const icon = await art.icon(item.icon);
+    const icon = await art.icon(item.icon, false, item.iconFrames);
     if (icon) slot.append(icon);
     else slot.append(node('span', item.name.slice(0, 3), 'inv-fallback'));
     if (showCount && packet.count > 1) slot.append(node('span', String(packet.count), 'inv-count'));
@@ -300,8 +367,10 @@ async function memberRow(art: Art, party: PartyMember[], current: PartyMember, l
   return row;
 }
 
+type FloatingOrigin = { kind: 'pack'; ref: SlotRef } | { kind: 'body'; member: number; slot: number } | { kind: 'chest'; slot: number };
 type HeldItem = { kind: 'pack'; ref: SlotRef; count?: number } | { kind: 'body'; member: number; slot: number }
-  | { kind: 'chest'; slot: number; count?: number } | { kind: 'shop'; slot: number };
+  | { kind: 'chest'; slot: number; count?: number } | { kind: 'shop'; slot: number }
+  | { kind: 'floating'; packet: ItemPacket; origin: FloatingOrigin; returnTo?: FloatingOrigin };
 type HeldResource = { kind: 'resource'; origin: ResourceBalance; key: Resource; count: number };
 type Held = HeldItem | HeldResource;
 const STACK_DOUBLE_CLICK_MS = 500;
@@ -791,7 +860,7 @@ async function examineItem(host: HTMLDialogElement, art: Art, item: Item, packet
   };
   const popup = node('dialog');
   const { info, frame } = page1();
-  const icon = await art.icon(item.icon, true);
+  const icon = await art.icon(item.icon, true, item.iconFrames);
   if (icon) frame.append(icon);
   // EXAMITEM.C: OK in the middle at y 90, "Více..." (683) at width - 63 only once the item has been examined magically.
   const controls = node('div', undefined, 'dos-examine-buttons');
@@ -838,7 +907,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
   const merchant = side?.kind === 'merchant' ? side : undefined;
   // Inventory and merchant system texts; %s, %d.%u and {…} codes are filled in by sys().
   const systemTexts = new Map(await Promise.all([
-    15, 16, 17, 18, 19, 20, 21, 51, 52, 53, 54, 55, 56, 62, 66, 71, 72, 73, 131, 132, 184, 186, 191, 192, 193, 515, 531,
+    15, 16, 17, 18, 19, 20, 21, 51, 52, 53, 54, 55, 56, 62, 66, 71, 72, 73, 131, 132, 184, 186, 191, 192, 193, 515, 516, 531,
     522, 523, 524, 525, 526, 527, 528, 529, 538, 548, 549, 550, 557, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586, 587, 599, 607, 666, 669, 670, 671, 672, 673, 677, 678, 680, 719, 751, 753, 754, 756,
   ]
     .map(async id => [id, await source.systemText(id).catch(() => '')] as const)));
@@ -865,8 +934,9 @@ export async function showParty(source: Installation, game: GameState, palette: 
   };
   let selected = game.party.find(member => member.id === memberId) ?? partyLeader(game)!;
   let held: Held | undefined;
-  // DOOR.C Abort_drag_drop_mode: a key that is kept flies back from the lock to its slot.
-  let returning: { location: ItemLocation; icon: number; from?: { x: number; y: number } } | undefined;
+  type Flight = { place: string; icon: number; frames?: number; count?: number; from?: { x: number; y: number }; force?: boolean };
+  // INVITEMS.C Move_drag_HDOB_towards_object / DOOR.C Abort_drag_drop_mode: icon glides from cursor into its target slot.
+  let pendingFlight: Flight | undefined;
   // The last mouse position over the inventory, so the carried item stays at the pointer between redraws.
   let pointer: { x: number; y: number } | undefined;
   let info = '';
@@ -875,27 +945,104 @@ export async function showParty(source: Installation, game: GameState, palette: 
   const art = artCache(source, await source.palette(INVENTORY_PALETTE).catch(() => palette));
   await arrangeBackpacks(source, game);
   let confirmExit: (() => void) | undefined;
+  let cancelHeldAction: (() => void) | undefined;
   let lootScroll = 0;
-  /** The kept key's icon glides from where it was dropped back to its slot (about a third of a second). */
-  const flyBack = async (layout: HTMLElement, flight: NonNullable<typeof returning>) => {
-    const target = layout.querySelector<HTMLElement>(`[data-place="${flight.location.body ? 'body' : 'pack'}:${flight.location.slot}"]`);
-    const icon = await art.icon(flight.icon);
-    if (!target || !icon || !flight.from || !layout.isConnected) return;
-    const box = layout.getBoundingClientRect(), to = target.getBoundingClientRect();
+  const scheduleFlight = async (place: string, itemId: number, count?: number, force = false) => {
+    if (!pointer) return;
+    const data = await source.item(itemId).catch(() => undefined);
+    if (!data) return;
+    pendingFlight = { place, icon: data.icon, frames: data.iconFrames, count, from: { ...pointer }, force };
+  };
+  /** Places a detached floating swap packet safely back into its origin, a member's backpack, or the chest. */
+  const returnFloating = async (animate = true) => {
+    if (held?.kind !== 'floating') return;
+    const { packet, origin, returnTo } = held;
+    held = undefined;
+    const tryOrigin = async (dest: FloatingOrigin | undefined): Promise<string | undefined> => {
+      if (!dest) return;
+      if (dest.kind === 'body') {
+        const who = game.party?.find(other => other.id === dest.member);
+        if (who && !who.equipment.some(entry => entry.slot === dest.slot)) {
+          try {
+            const placed = await placePacketOnBody(source, game, who, packet, dest.slot);
+            if (!placed.remainder) return who.id === selected.id ? `body:${placed.slot}` : `member:${who.id}`;
+          } catch { /* fall through */ }
+        }
+      } else if (dest.kind === 'pack') {
+        const list = game.events.backpacks?.get(dest.ref.member);
+        const slot = list?.[dest.ref.slot];
+        if (slot && (!slot.item || !slot.count)) {
+          await placePacketInBackpack(source, game, packet, dest.ref);
+          return dest.ref.member === selected.id ? `pack:${dest.ref.slot}` : `member:${dest.ref.member}`;
+        }
+      } else if (dest.kind === 'chest' && chest && !chest.junkpile) {
+        const slot = chest.contents.slots[dest.slot];
+        if (slot && (!slot.item || !slot.count)) {
+          await placePacketInChest(source, chest.contents, packet, dest.slot);
+          return `chest:${dest.slot}`;
+        }
+      }
+      return undefined;
+    };
+    let landed = await tryOrigin(returnTo) ?? await tryOrigin(origin);
+    if (!landed) {
+      const preferredMember = origin.kind === 'pack' ? origin.ref.member
+        : origin.kind === 'body' ? origin.member : selected.id;
+      const order = [preferredMember, selected.id, ...(game.party?.map(other => other.id) ?? [])];
+      for (const id of new Set(order)) {
+        try {
+          const placed = await placePacketInMemberBackpack(source, game, packet, id);
+          if (!placed.remainder) {
+            landed = id === selected.id ? `pack:${placed.slot}` : `member:${id}`;
+            break;
+          }
+          packet.count = placed.remainder.count;
+        } catch { /* try next member */ }
+      }
+    }
+    if (!landed && chest && !chest.junkpile) {
+      const free = chest.contents.slots.findIndex(slot => !slot.item || !slot.count);
+      if (free >= 0) {
+        await placePacketInChest(source, chest.contents, packet, free);
+        landed = `chest:${free}`;
+      }
+    }
+    if (!landed) {
+      storePacket(game.events, packet);
+      await arrangeBackpacks(source, game);
+    }
+    if (animate && landed) await scheduleFlight(landed, packet.item, packet.count);
+  };
+  /** INVITEMS.C Move_drag_HDOB_towards_object: glides an item icon from the cursor to its target slot (~200 ms)
+   *  when the pointer is not already over that slot (or always when `force` is set, e.g. returning a lock key). */
+  const flyToSlot = async (layout: HTMLElement, flight: Flight) => {
+    const target = layout.querySelector<HTMLElement>(`[data-place="${flight.place}"]`);
+    if (!target || !flight.from || !layout.isConnected) return;
+    const to = target.getBoundingClientRect();
+    if (!flight.force && flight.from.x >= to.left && flight.from.x <= to.right
+        && flight.from.y >= to.top && flight.from.y <= to.bottom) return;
+    const icon = await art.icon(flight.icon, false, flight.frames ?? 1);
+    if (!icon || !layout.isConnected) return;
+    const box = layout.getBoundingClientRect();
     const unit = box.width / 360;
     const sprite = node('div', undefined, 'dos-carried dos-flying');
     sprite.append(icon);
+    if (flight.count && flight.count > 1) sprite.append(node('span', String(flight.count), 'inv-count'));
     layout.append(sprite);
     const startX = flight.from.x - box.left + CARRY_OFFSET * unit, startY = flight.from.y - box.top + CARRY_OFFSET * unit;
     const endX = to.left - box.left + (to.width - 16 * unit) / 2, endY = to.top - box.top + (to.height - 16 * unit) / 2;
-    target.style.visibility = 'hidden';
+    const hiddenChildren = flight.place.startsWith('member:') ? []
+      : [...target.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+    for (const child of hiddenChildren) child.style.visibility = 'hidden';
     try {
       await sprite.animate([
         { transform: `translate(${startX}px, ${startY}px)` },
         { transform: `translate(${endX}px, ${endY}px)` },
-      ], { duration: 320, easing: 'ease-in-out', fill: 'forwards' }).finished;
+      ], { duration: flight.force ? 300 : 200, easing: 'ease-out', fill: 'forwards' }).finished;
+    } catch {
+      // Cancelled if another redraw removed the sprite.
     } finally {
-      target.style.removeProperty('visibility');
+      for (const child of hiddenChildren) child.style.removeProperty('visibility');
       sprite.remove();
     }
   };
@@ -935,7 +1082,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       const available = packet.count === 255 ? 99 : packet.count;
       const max = Math.min(available, Math.floor(gold / price), room);
       const quantity = available > 1
-        ? await requester(ui.dialog, sys(575, 'Kolik předmětů koupit?'), { no: CANCEL, number: { max, icon: await art.icon(item.icon) } })
+        ? await requester(ui.dialog, sys(575, 'Kolik předmětů koupit?'), { no: CANCEL, number: { max, icon: await art.icon(item.icon, false, item.iconFrames) } })
         : 1;
       if (!quantity) return;
       const total = quantity * price;
@@ -960,7 +1107,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       if (!max) return void await notice(sys(581, 'Kupec nemá dostatek skladovacích prostor!'));
       if (price <= 1) return void await notice(sys(587, 'Toto je zbytečný předmět.'));
       const quantity = count ? Math.min(count, max) : packet.count > 1
-        ? await requester(ui.dialog, sys(582, 'Kolik předmětů prodat?'), { no: CANCEL, number: { max, icon: await art.icon(item.icon) } })
+        ? await requester(ui.dialog, sys(582, 'Kolik předmětů prodat?'), { no: CANCEL, number: { max, icon: await art.icon(item.icon, false, item.iconFrames) } })
         : 1;
       if (!quantity) return;
       const total = quantity * price;
@@ -984,7 +1131,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       if (wholeStack || packet.count <= 1) return packet.count;
       const item = await source.item(packet.item);
       return requester(ui.dialog, sys(66, 'Jak mnoho předmětů vzít?'),
-        { no: CANCEL, number: { max: packet.count, icon: await art.icon(item.icon) } });
+        { no: CANCEL, number: { max: packet.count, icon: await art.icon(item.icon, false, item.iconFrames) } });
     };
     const partOf = (packet: ItemPacket, count: number) => count < packet.count ? count : undefined;
     let pendingStack: { slot: HTMLButtonElement; timer: number } | undefined;
@@ -1032,7 +1179,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       : (packet.flags ?? 0) & 4 ? tr('Prokletý předmět nelze zahodit.', 'A cursed item cannot be thrown away.') : undefined;
     const askDiscard = async (item: Item, packet: ItemPacket) => {
       const count = packet.count > 1 ? await requester(ui.dialog, sys(192, 'Kolik předmětů zahodit?'), {
-        no: CANCEL, number: { max: packet.count, icon: await art.icon(item.icon) },
+        no: CANCEL, number: { max: packet.count, icon: await art.icon(item.icon, false, item.iconFrames) },
       }) : 1;
       if (count && await requester(ui.dialog, sys(count > 1 ? 531 : 62, 'Opravdu zahodit?'), YES_NO)) return count;
     };
@@ -1157,9 +1304,13 @@ export async function showParty(source: Installation, game: GameState, palette: 
       slot.append(art.symbol(symbol), node('span', value));
       return slot;
     };
-    const drops = new Map<HTMLButtonElement, { place(item: HeldItem): Promise<void>; accepts(item: HeldItem): boolean }>();
-    const targetAt = (event: PointerEvent) => document.elementFromPoint(event.clientX, event.clientY)
-      ?.closest<HTMLButtonElement>('button');
+    const drops = new Map<HTMLElement, { place(item: HeldItem): Promise<void>; accepts(item: HeldItem): boolean }>();
+    const targetAt = (event: PointerEvent) => {
+      for (let current = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null; current; current = current.parentElement) {
+        if (drops.has(current)) return current;
+      }
+      return undefined;
+    };
     const dragPreview = node('div', undefined, 'dos-carried dos-drag-preview');
     dragPreview.hidden = true;
     dragPreview.setAttribute('aria-hidden', 'true');
@@ -1168,7 +1319,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
       let start: { id: number; x: number; y: number } | undefined;
       let dragging = false;
       let suppressClick = false;
-      let highlight: HTMLButtonElement | undefined;
+      let highlight: HTMLElement | undefined;
       button.dataset.dragSource = '';
 
       const clear = () => {
@@ -1196,10 +1347,8 @@ export async function showParty(source: Installation, game: GameState, palette: 
           const icon = button.querySelector('canvas');
           const count = button.querySelector('.inv-count');
           if (!held && icon && count) {
-            const copy = node('canvas');
-            copy.width = icon.width;
-            copy.height = icon.height;
-            copy.getContext('2d')!.drawImage(icon, 0, 0);
+            const frames = animatedIconFrames.get(icon);
+            const copy = frames ? animateIconCanvas(frames) : copyCanvas(icon);
             dragPreview.replaceChildren(copy, count.cloneNode(true));
             dragPreview.hidden = false;
           }
@@ -1223,8 +1372,8 @@ export async function showParty(source: Installation, game: GameState, palette: 
         clear();
         if (drop?.accepts(item)) run(async () => {
           if (!await mayLift(item)) return;
-          await drop.place(item);
           held = undefined;
+          await drop.place(item);
         });
       };
       button.onpointercancel = button.onlostpointercapture = clear;
@@ -1232,31 +1381,105 @@ export async function showParty(source: Installation, game: GameState, palette: 
         if (suppressClick) event.stopImmediatePropagation();
       }, true);
     };
-    const dropTarget = (button: HTMLButtonElement, place: (item: HeldItem) => Promise<void>,
+    const dropTarget = (button: HTMLElement, place: (item: HeldItem) => Promise<void>,
       accepts: (item: HeldItem) => boolean = () => true) => { drops.set(button, { place, accepts }); };
+
+    const originOf = (current: HeldItem): FloatingOrigin | undefined =>
+      current.kind === 'pack' ? { kind: 'pack', ref: current.ref }
+        : current.kind === 'body' ? { kind: 'body', member: current.member, slot: current.slot }
+        : current.kind === 'chest' ? { kind: 'chest', slot: current.slot }
+        : current.kind === 'floating' ? current.returnTo ?? current.origin : undefined;
+
+    /** Lifts `current` into a detached packet with rollback (for DOS swap-in-hand transfers). */
+    const detachHeld = async (current: HeldItem) => {
+      if (current.kind === 'floating') {
+        const snapshot = current;
+        return {
+          packet: { ...current.packet },
+          returnTo: current.returnTo,
+          restore: async () => { held = snapshot; },
+        };
+      }
+      if (current.kind === 'pack') {
+        const lifted = await liftItemPacket(source, game, current);
+        const remaining = game.events.backpacks?.get(current.ref.member)?.[current.ref.slot];
+        return { ...lifted, returnTo: !remaining?.item ? ({ kind: 'pack', ref: current.ref } as FloatingOrigin) : undefined };
+      }
+      if (current.kind === 'body') {
+        const lifted = await liftItemPacket(source, game, current);
+        return { ...lifted, returnTo: { kind: 'body', member: current.member, slot: current.slot } as FloatingOrigin };
+      }
+      if (current.kind === 'chest' && chest) {
+        const lifted = await liftItemPacket(source, game, { kind: 'chest', chest: chest.contents, slot: current.slot, count: current.count });
+        const remaining = chest.contents.slots[current.slot];
+        return { ...lifted, returnTo: !chest.junkpile && !remaining?.item ? ({ kind: 'chest', slot: current.slot } as FloatingOrigin) : undefined };
+      }
+      throw new Error(tr('Předmět nelze přesunout.', 'This item cannot be moved.'));
+    };
+
+    const cancelHeld = async () => {
+      if (!held) return;
+      const current = held;
+      if (current.kind === 'floating') {
+        await returnFloating(true);
+        return;
+      }
+      held = undefined;
+      if (current.kind === 'pack') {
+        const pkt = itemPacketAt(game, current.ref);
+        if (pkt?.item) await scheduleFlight(current.ref.member === member.id ? `pack:${current.ref.slot}` : `member:${current.ref.member}`,
+          pkt.item, current.count ?? pkt.count);
+      } else if (current.kind === 'body') {
+        const pkt = itemPacketAt(game, { member: current.member, slot: current.slot, body: true });
+        if (pkt?.item) await scheduleFlight(current.member === member.id ? `body:${current.slot}` : `member:${current.member}`,
+          pkt.item, pkt.count);
+      } else if (current.kind === 'chest' && chest) {
+        const pkt = chest.contents.slots[current.slot];
+        if (pkt?.item) await scheduleFlight(`chest:${current.slot}`, pkt.item, current.count ?? pkt.count);
+      }
+    };
+    cancelHeldAction = () => run(cancelHeld);
 
     const moveToMember = async (current: Held | undefined, other: PartyMember) => {
       if (current?.kind === 'resource') return placeResource(current, other);
-      if (current?.kind === 'chest' && chest) {
-        if (await chestMove('take', chest.contents.slots[current.slot].item,
-          () => takeFromChestTo(source, game, chest.contents, current.slot, other.id, current.count))) {
-          info = tr(`Vzato do batohu: ${other.name}.`, `Taken into ${other.name}'s backpack.`);
-        }
-      } else if (current?.kind === 'shop') {
+      if (!current) { selected = other; return; }
+      if (current.kind === 'shop') {
+        held = undefined;
         await buyFlow(current.slot, other);
-      } else if (current?.kind === 'pack' && current.ref.member !== other.id) {
-        await giveItem(source, game, current.ref, other.id, current.count);
-        info = tr(`Předáno: ${other.name}.`, `Given to ${other.name}.`);
-      } else if (current?.kind === 'body') {
-        if (!game.events.backpacks?.get(other.id)?.some(packet => !packet.item)) {
-          throw new Error(tr('Batoh postavy je plný.', 'The character\'s backpack is full.'));
+        return;
+      }
+      if (current.kind === 'pack' && current.ref.member === other.id) {
+        await cancelHeld();
+        return;
+      }
+      const sourceOrigin = originOf(current);
+      const transfer = async () => {
+        const lifted = await detachHeld(current);
+        try {
+          const result = await placePacketInMemberBackpack(source, game, lifted.packet, other.id);
+          await arrangeBackpacks(source, game);
+          await scheduleFlight(other.id === member.id ? `pack:${result.slot}` : `member:${other.id}`, lifted.packet.item, result.placed);
+          held = result.remainder && sourceOrigin
+            ? { kind: 'floating', packet: result.remainder, origin: sourceOrigin, returnTo: lifted.returnTo }
+            : undefined;
+          info = current.kind === 'chest' ? tr(`Vzato do batohu: ${other.name}.`, `Taken into ${other.name}'s backpack.`)
+            : current.kind === 'body' ? tr(`Uloženo do batohu: ${other.name}.`, `Put into ${other.name}'s backpack.`)
+            : tr(`Předáno: ${other.name}.`, `Given to ${other.name}.`);
+        } catch (error) {
+          await lifted.restore();
+          throw error;
         }
-        await unequipTo(source, game, owner(current.member), current.slot, { member: other.id, slot: -1 });
-        info = tr(`Uloženo do batohu: ${other.name}.`, `Put into ${other.name}'s backpack.`);
-      } else selected = other;
-      held = undefined;
+      };
+      if (current.kind === 'chest' && chest) {
+        held = undefined;
+        await chestMove('take', chest.contents.slots[current.slot].item, transfer);
+      } else {
+        held = undefined;
+        await transfer();
+      }
     };
     const people = await memberRow(art, party, member, partyLeader(game), ratings, other => run(() => moveToMember(held, other)), (entry, other) => {
+      entry.dataset.place = `member:${other.id}`;
       const acceptsItem = (item: HeldItem) => item.kind !== 'pack' || item.ref.member !== other.id;
       dropTarget(entry, item => moveToMember(item, other), acceptsItem);
       entry.toggleAttribute('data-item-recipient', Boolean(held && held.kind !== 'resource' && acceptsItem(held)));
@@ -1272,6 +1495,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
           { value: 'leader', label: tr('Udělat vůdcem', 'Make leader'), disabled: partyLeader(game) === other || down });
         const choice = await contextMenu(event.clientX, event.clientY, other.name, items);
         if (choice) run(async () => {
+          await returnFloating(false);
           held = undefined;
           if (choice === 'profile') selected = other;
           if (choice === 'magic') await actions?.cast(other);
@@ -1353,9 +1577,62 @@ export async function showParty(source: Installation, game: GameState, palette: 
     profile.append(modes);
 
     const body = node('section', undefined, 'dos-body');
+    // INVITEMS.C Drop_on_body_item: accepts backpack, chest/loot, body, or swapped floating items; displaced gear stays in hand.
+    const placeOnBody = async (current: HeldItem, part?: number) => {
+      if (current.kind === 'body' && current.member === member.id && part === current.slot) return;
+      const sourceOrigin = originOf(current);
+      const incomingPreview = current.kind === 'floating' ? current.packet
+        : current.kind === 'pack' ? itemPacketAt(game, current.ref)
+        : current.kind === 'body' ? itemPacketAt(game, { member: current.member, slot: current.slot, body: true })
+        : current.kind === 'chest' && chest ? chest.contents.slots[current.slot] : undefined;
+      if (!incomingPreview?.item) return;
+      const equipNow = async () => {
+        const lifted = await detachHeld(current);
+        try {
+          const result = await placePacketOnBody(source, game, member, lifted.packet, part);
+          await arrangeBackpacks(source, game);
+          await scheduleFlight(`body:${result.slot}`, lifted.packet.item, result.placed);
+          if (result.displaced) {
+            held = { kind: 'floating', packet: result.displaced, origin: { kind: 'body', member: member.id, slot: result.slot }, returnTo: lifted.returnTo };
+            info = describe(await source.item(result.displaced.item), result.displaced);
+          } else if (result.remainder && sourceOrigin) {
+            held = { kind: 'floating', packet: result.remainder, origin: sourceOrigin, returnTo: lifted.returnTo };
+            info = tr('Předmět nasazen.', 'Item equipped.');
+          } else {
+            held = undefined;
+            info = tr('Předmět nasazen.', 'Item equipped.');
+          }
+        } catch (error) {
+          await lifted.restore();
+          throw error;
+        }
+      };
+      if (current.kind === 'chest' && chest) {
+        await chestMove('take', incomingPreview.item, async () => {
+          await itemAction('equip', member.id, incomingPreview, equipNow);
+        });
+      } else {
+        await itemAction('equip', member.id, incomingPreview, equipNow);
+      }
+    };
+    const acceptsOnBody = (current: HeldItem) =>
+      current.kind === 'pack' || current.kind === 'chest' || current.kind === 'body' || current.kind === 'floating';
     const figure = await art.body(stats?.bodyPicture || member.id);
     if (figure) body.append(at(figure, 145, 9, shownSize(figure).width, shownSize(figure).height));
-    body.append(at(caption(member.name), 161, 0, 92), at(node('div', undefined, 'dos-body-border'), 145, 10, 128, 169));
+    const bodyZone = at(node('div', undefined, 'dos-body-drop'), 145, 10, 128, 169);
+    dropTarget(bodyZone, current => placeOnBody(current), current => acceptsOnBody(current)
+      && !(current.kind === 'body' && current.member === member.id));
+    bodyZone.onclick = () => {
+      if (!held || held.kind === 'resource') return;
+      const current = held;
+      if (current.kind === 'shop') {
+        info = tr('Zboží nejdřív kup do batohu.', 'Buy the goods into the backpack first.');
+        return;
+      }
+      if (current.kind === 'body' && current.member === member.id) { held = undefined; return; }
+      run(async () => { held = undefined; await placeOnBody(current); });
+    };
+    body.append(at(caption(member.name), 161, 0, 92), bodyZone, at(node('div', undefined, 'dos-body-border'), 145, 10, 128, 169));
     const gear = node('div');
     gear.setAttribute('role', 'group');
     gear.setAttribute('aria-label', tr('Výbava', 'Equipment'));
@@ -1370,31 +1647,28 @@ export async function showParty(source: Installation, game: GameState, palette: 
       slot.toggleAttribute('data-held', held?.kind === 'body' && held.member === member.id && held.slot === part);
       if (packet) dragSource(slot, { kind: 'body', member: member.id, slot: part });
       await itemHint(slot, packet, BODY[part]);
-      // ITMLOGIC.C Put_item_in_character on a body slot: EQUIP_ITEM_ACTION.
-      const equip = async (from: SlotRef, count?: number) => {
-        if (await itemAction('equip', member.id, itemPacketAt(game, from),
-          () => equipFromBackpack(source, game, member, from, part, count))) info = tr('Předmět nasazen.', 'Item equipped.');
+      dropTarget(slot, current => placeOnBody(current, part), current => acceptsOnBody(current)
+        && !(current.kind === 'body' && current.member === member.id && current.slot === part));
+      slot.onclick = event => {
+        event.stopPropagation();
+        run(async () => {
+          if (held?.kind === 'resource') return;
+          const current = held;
+          if (current?.kind === 'shop') {
+            info = tr('Zboží nejdřív kup do batohu.', 'Buy the goods into the backpack first.');
+          } else if (current && acceptsOnBody(current)
+            && !(current.kind === 'body' && current.member === member.id && current.slot === part)) {
+            held = undefined;
+            await placeOnBody(current, part);
+          } else if (packet && !(current?.kind === 'body' && current.member === member.id && current.slot === part)) {
+            if ((packet.flags ?? 0) & 4) throw new Error(tr('Prokletý předmět nelze sundat.', 'A cursed item cannot be unequipped.'));
+            held = undefined;
+            if (!await itemAction('unequip', member.id, packet)) return;
+            held = { kind: 'body', member: member.id, slot: part };
+            info = describe(await source.item(packet.item), packet);
+          } else held = undefined;
+        });
       };
-      dropTarget(slot, async current => {
-        if (current.kind === 'pack') await equip(current.ref, current.count);
-      }, current => current.kind === 'pack');
-      slot.onclick = () => run(async () => {
-        if (held?.kind === 'resource') return;
-        const current = held;
-        if (current?.kind === 'chest' || current?.kind === 'shop') {
-          info = current.kind === 'chest' ? tr('Předmět z truhly nejdřív vlož do batohu.', 'Put the item from the chest into the backpack first.')
-            : tr('Zboží nejdřív kup do batohu.', 'Buy the goods into the backpack first.');
-        } else if (current?.kind === 'pack') {
-          held = undefined;
-          await equip(current.ref, current.count);
-        } else if (packet && !(current?.kind === 'body' && current.member === member.id && current.slot === part)) {
-          if ((packet.flags ?? 0) & 4) throw new Error(tr('Prokletý předmět nelze sundat.', 'A cursed item cannot be unequipped.'));
-          held = undefined;
-          if (!await itemAction('unequip', member.id, packet)) return;
-          held = { kind: 'body', member: member.id, slot: part };
-          info = describe(await source.item(packet.item), packet);
-        } else held = undefined;
-      });
       if (packet) onMenu(slot, event => inventoryMenu(event, packet, { member: member.id, slot: part, body: true }));
       gear.append(slot);
     }
@@ -1417,16 +1691,48 @@ export async function showParty(source: Installation, game: GameState, palette: 
       if (packet?.item) dragSource(slot, { kind: 'pack', ref });
       await itemHint(slot, packet);
       const moveToSlot = async (current: HeldItem) => {
-        if (current.kind === 'chest') {
-          if (chest) await chestMove('take', chest.contents.slots[current.slot].item,
-            () => takeFromChest(source, game, chest.contents, current.slot, ref, current.count));
-        } else if (current.kind === 'shop') {
+        if (current.kind === 'shop') {
           await buyFlow(current.slot, member, index);
-        } else if (current.kind === 'pack') {
-          if (current.ref.member !== ref.member || current.ref.slot !== index) await moveItem(source, game, current.ref, ref, current.count);
-        } else await unequipTo(source, game, owner(current.member), current.slot, ref);
+          return;
+        }
+        if (current.kind === 'pack' && current.ref.member === ref.member && current.ref.slot === index) {
+          await cancelHeld();
+          return;
+        }
+        const sourceOrigin = originOf(current);
+        const placeHere = async () => {
+          const targetPacket = itemPacketAt(game, ref);
+          const lifted = await detachHeld(current);
+          try {
+            const stackable = (await source.item(lifted.packet.item)).stackable;
+            const willSwap = Boolean(targetPacket?.item && !(stackable && targetPacket.item === lifted.packet.item && targetPacket.count < STACK_LIMIT));
+            if (willSwap && !await itemAction('take', member.id, targetPacket)) {
+              await lifted.restore();
+              return;
+            }
+            const result = await placePacketInBackpack(source, game, lifted.packet, ref);
+            await arrangeBackpacks(source, game);
+            await scheduleFlight(`pack:${index}`, lifted.packet.item, result.placed);
+            if (result.displaced) {
+              held = { kind: 'floating', packet: result.displaced, origin: { kind: 'pack', ref }, returnTo: lifted.returnTo };
+              info = describe(await source.item(result.displaced.item), result.displaced);
+            } else if (result.remainder && sourceOrigin) {
+              held = { kind: 'floating', packet: result.remainder, origin: sourceOrigin, returnTo: lifted.returnTo };
+            } else {
+              held = undefined;
+            }
+          } catch (error) {
+            await lifted.restore();
+            throw error;
+          }
+        };
+        if (current.kind === 'chest' && chest) {
+          await chestMove('take', chest.contents.slots[current.slot].item, placeHere);
+        } else {
+          await placeHere();
+        }
       };
-      dropTarget(slot, moveToSlot, current => current.kind !== 'body' || !packet?.item);
+      dropTarget(slot, moveToSlot);
       onStackClick(slot, Boolean(packet?.item && packet.count > 1), async wholeStack => {
         if (held?.kind === 'resource') return;
         const current = held;
@@ -1453,28 +1759,41 @@ export async function showParty(source: Installation, game: GameState, palette: 
       info = message;
     };
     const dropOnLock = async (item: HeldItem) => {
-      if (!lock || (item.kind !== 'pack' && item.kind !== 'body')) return;
-      const location: ItemLocation = item.kind === 'pack' ? item.ref : { member: item.member, slot: item.slot, body: true };
-      const packet = itemPacketAt(game, location);
+      if (!lock || (item.kind !== 'pack' && item.kind !== 'body' && item.kind !== 'floating')) return;
+      const location: ItemLocation | undefined = item.kind === 'pack' ? item.ref
+        : item.kind === 'body' ? { member: item.member, slot: item.slot, body: true } : undefined;
+      const packet = item.kind === 'floating' ? item.packet : itemPacketAt(game, location!);
       if (!packet?.item || !packet.count) return;
       lock.sound?.(104);
       const data = await source.item(packet.item);
       const useUp = async () => {
         const left = packet.count - 1;
-        await changePacket(source, game, location, left ? { ...packet, count: left } : undefined);
-        if (held?.kind === 'pack' && held.count !== undefined) held = held.count > 1 && left ? { ...held, count: held.count - 1 } : undefined;
-        else if (!left) held = undefined;
+        if (item.kind === 'floating') {
+          held = left ? { ...item, packet: { ...packet, count: left } } : undefined;
+        } else {
+          await changePacket(source, game, location!, left ? { ...packet, count: left } : undefined);
+          if (held?.kind === 'pack' && held.count !== undefined) held = held.count > 1 && left ? { ...held, count: held.count - 1 } : undefined;
+          else if (!left) held = undefined;
+        }
       };
       if (packet.item === lock.key) {
         if (data.consumed) await useUp();
-        else if (location.member === member.id) returning = { location, icon: data.icon, from: pointer && { ...pointer } };
+        else if (item.kind === 'floating') {
+          await returnFloating(true);
+          if (pendingFlight) pendingFlight.force = true;
+        } else if (location && location.member === member.id) {
+          await scheduleFlight(`${location.body ? 'body' : 'pack'}:${location.slot}`, packet.item, 1, true);
+        }
         settle('unlocked', sys(526, 'Zámek je otevřený.'));
       } else if (data.type === LOCKPICK_ITEM) {
         await useUp();
         if (lock.percentage >= 100) info = sys(523, 'Tento zámek nemůže být vypáčen!');
         else settle('picked', sys(527, 'Zámek je vylomený.'));
       } else info = sys(data.type === KEY_ITEM ? 528 : 529, 'Tímhle předmětem zámek otevřít nemůžeš.');
-      if (lock.result) held = undefined;
+      if (lock.result) {
+        if (held?.kind === 'floating') await returnFloating(false);
+        held = undefined;
+      }
     };
     const pickLock = async () => {
       const leader = partyLeader(game);
@@ -1515,13 +1834,13 @@ export async function showParty(source: Installation, game: GameState, palette: 
       };
       const lockButton = button('', () => undefined, 'dos-lock');
       lockButton.onclick = event => {
-        if (held?.kind === 'pack' || held?.kind === 'body') { const item = held; run(() => dropOnLock(item)); }
+        if (held?.kind === 'pack' || held?.kind === 'body' || held?.kind === 'floating') { const item = held; run(() => dropOnLock(item)); }
         else if (!held) void menu(event);
       };
       onMenu(lockButton, menu);
-      dropTarget(lockButton, dropOnLock, item => item.kind === 'pack' || item.kind === 'body');
+      dropTarget(lockButton, dropOnLock, item => item.kind === 'pack' || item.kind === 'body' || item.kind === 'floating');
       lockButton.setAttribute('aria-label', title);
-      lockButton.toggleAttribute('data-item-recipient', held?.kind === 'pack' || held?.kind === 'body');
+      lockButton.toggleAttribute('data-item-recipient', held?.kind === 'pack' || held?.kind === 'body' || held?.kind === 'floating');
       hint(lockButton, sys(73, 'Otevřít zámek'));
       const symbol = interfaceArt('lock', art.palette);
       symbol.setAttribute('aria-hidden', 'true');
@@ -1550,27 +1869,57 @@ export async function showParty(source: Installation, game: GameState, palette: 
         at(slot, (grid === panel ? 17 : 1) + (index % 6) * 17,
           (grid === panel ? 15 : 1) + Math.floor(index / 6) * 21, 16, 20);
         slot.classList.add('dos-chest-slot');
+        slot.dataset.place = `chest:${index}`;
         slot.toggleAttribute('data-held', Boolean(own));
         slot.toggleAttribute('data-partial', Boolean(own?.count));
         await itemHint(slot, packet);
         const place = async (current: HeldItem) => {
-          if (current.kind === 'pack') {
-            const item = itemPacketAt(game, current.ref)?.item ?? 0;
-            if (await chestMove('store', item, () => putInChest(source, game, contents, current.ref, index, current.count))) {
-              info = tr('Vloženo do truhly.', 'Put into the chest.');
+          // CHEST.C Drop_Chest_item_slot_object: nothing can be dropped into a junkpile (system text 516).
+          if (junkpile) {
+            info = sys(516, 'Na tuto hromadu nic pokládat nemůžeš!');
+            held = current;
+            return;
+          }
+          if (current.kind === 'chest' && current.slot === index) {
+            await cancelHeld();
+            return;
+          }
+          const sourceOrigin = originOf(current);
+          const incomingItem = current.kind === 'floating' ? current.packet.item
+            : current.kind === 'pack' ? (itemPacketAt(game, current.ref)?.item ?? 0)
+            : current.kind === 'body' ? (itemPacketAt(game, { member: current.member, slot: current.slot, body: true })?.item ?? 0)
+            : current.kind === 'chest' ? contents.slots[current.slot].item : 0;
+          const placeHere = async () => {
+            const lifted = await detachHeld(current);
+            try {
+              const result = await placePacketInChest(source, contents, lifted.packet, index);
+              await arrangeBackpacks(source, game);
+              await scheduleFlight(`chest:${index}`, lifted.packet.item, result.placed);
+              if (result.displaced) {
+                held = { kind: 'floating', packet: result.displaced, origin: { kind: 'chest', slot: index }, returnTo: lifted.returnTo };
+                info = describe(await source.item(result.displaced.item), result.displaced);
+              } else if (result.remainder && sourceOrigin) {
+                held = { kind: 'floating', packet: result.remainder, origin: sourceOrigin, returnTo: lifted.returnTo };
+              } else {
+                held = undefined;
+                if (current.kind !== 'chest') info = tr('Vloženo do truhly.', 'Put into the chest.');
+              }
+            } catch (error) {
+              await lifted.restore();
+              throw error;
             }
-          } else if (current.kind === 'chest') await moveInChest(source, contents, current.slot, index, current.count);
+          };
+          if (current.kind === 'chest') await placeHere();
+          else await chestMove('store', incomingItem, placeHere);
         };
         if (packet.item) dragSource(slot, { kind: 'chest', slot: index });
-        dropTarget(slot, place, current => current.kind === 'pack' || current.kind === 'chest');
+        dropTarget(slot, place, current => !junkpile
+          && (current.kind === 'pack' || current.kind === 'body' || current.kind === 'chest' || current.kind === 'floating'));
         onStackClick(slot, Boolean(packet?.item && packet.count > 1), async wholeStack => {
           if (held?.kind === 'resource') return;
           const current = held;
           held = undefined;
-          if (current?.kind === 'body') {
-            held = current;
-            info = tr('Předmět nejdřív sundej do batohu.', 'Unequip the item into the backpack first.');
-          } else if (current && !(current.kind === 'chest' && current.slot === index)) await place(current);
+          if (current && !(current.kind === 'chest' && current.slot === index)) await place(current);
           else if (!current && packet.item) {
             const count = await pickCount(packet, wholeStack);
             if (!count) return;
@@ -1618,8 +1967,10 @@ export async function showParty(source: Installation, game: GameState, palette: 
         at(slot, 17 + (index % 6) * 17, 15 + Math.floor(index / 6) * 21, 16, 20);
         slot.classList.add('dos-chest-slot');
         slot.toggleAttribute('data-held', held?.kind === 'shop' && held.slot === index);
-        dropTarget(slot, async current => { if (current.kind === 'pack') await sellFlow(current.ref, current.count); },
-          current => current.kind === 'pack');
+        dropTarget(slot, async current => {
+          if (current.kind === 'pack') await sellFlow(current.ref, current.count);
+          else if (current.kind === 'body') await sellFlow({ member: current.member, slot: current.slot, body: true });
+        }, current => current.kind === 'pack' || current.kind === 'body');
         if (packet.item && packet.count) {
           const item = await source.item(packet.item);
           const price = merchantPrice(item.price, rate);
@@ -1646,9 +1997,10 @@ export async function showParty(source: Installation, game: GameState, palette: 
           const current = held;
           held = undefined;
           if (current?.kind === 'pack') await sellFlow(current.ref, current.count);
-          else if (current?.kind === 'body' || current?.kind === 'chest') {
+          else if (current?.kind === 'body') await sellFlow({ member: current.member, slot: current.slot, body: true });
+          else if (current?.kind === 'chest') {
             held = current;
-            info = tr('Prodávat lze jen předměty z batohu.', 'Only items from the backpack can be sold.');
+            info = tr('Prodávat lze jen předměty postavy.', 'Only character items can be sold.');
           } else if (!current && packet.item && packet.count) held = { kind: 'shop', slot: index };
         });
         panel.append(slot);
@@ -1682,8 +2034,10 @@ export async function showParty(source: Installation, game: GameState, palette: 
       return indicator;
     };
     confirmExit = () => {
-      if (!chest?.aftermath || chestEmpty(chest.contents)) { ui.dialog.close(); return; }
       run(async () => {
+        if (held?.kind === 'floating') await returnFloating(false);
+        else held = undefined;
+        if (!chest?.aftermath || chestEmpty(chest.contents)) { ui.dialog.close(); return; }
         const important = await Promise.all(chest.contents.slots.filter(packet => packet.item && packet.count)
           .map(async packet => Boolean((await source.item(packet.item)).flags & 2)));
         if (important.some(Boolean)) {
@@ -1700,12 +2054,14 @@ export async function showParty(source: Installation, game: GameState, palette: 
     const layout = node('div', undefined, 'dos-inventory');
     // The picked-up item leaves its slot and follows the mouse pointer until it is put down.
     const holding = held;
-    const heldPacket = holding?.kind === 'pack' ? game.events.backpacks?.get(holding.ref.member)?.[holding.ref.slot]
+    const heldPacket = holding?.kind === 'floating' ? holding.packet
+      : holding?.kind === 'pack' ? game.events.backpacks?.get(holding.ref.member)?.[holding.ref.slot]
       : holding?.kind === 'chest' ? chest?.contents.slots[holding.slot]
       : holding?.kind === 'shop' ? stock?.[holding.slot]
       : holding?.kind === 'body' ? owner(holding.member).equipment.find(entry => entry.slot === holding.slot) : undefined;
+    const heldItem = heldPacket?.item ? await source.item(heldPacket.item) : undefined;
     const heldIcon = holding?.kind === 'resource' ? art.symbol(holding.key === 'gold' ? 'gold' : 'food')
-      : heldPacket?.item ? await art.icon((await source.item(heldPacket.item)).icon) : undefined;
+      : heldItem ? await art.icon(heldItem.icon, false, heldItem.iconFrames) : undefined;
     const carried = node('div', undefined, 'dos-carried');
     carried.setAttribute('aria-hidden', 'true');
     if (heldIcon) carried.append(heldIcon);
@@ -1739,6 +2095,13 @@ export async function showParty(source: Installation, game: GameState, palette: 
     }, { capture: true });
     layout.addEventListener('pointerdown', track);
     layout.addEventListener('pointerleave', () => { pointer = undefined; follow(); });
+    // DOS Abort_drag_drop_mode: right-clicking anywhere while holding an item returns it to its slot with a flight animation.
+    layout.addEventListener('contextmenu', event => {
+      if (!held) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      run(cancelHeld);
+    }, { capture: true });
     // INVENTO.C: in the merchant screen the party's whole gold replaces the member's gold and rations.
     const partyGold = node('div', undefined, 'dos-indicator dos-party-gold');
     if (merchant) {
@@ -1772,13 +2135,17 @@ export async function showParty(source: Installation, game: GameState, palette: 
       // The redraw runs inside the action that opened the lock, so the ending waits for that action to finish.
       lock.closing = true;
       const opened = lock.result === 'trap' ? undefined : lock.opened;
-      const flight = returning;
-      returning = undefined;
+      const flight = pendingFlight;
+      pendingFlight = undefined;
       setTimeout(() => ui.action(async () => {
-        if (flight) await flyBack(layout, flight);
+        if (flight) await flyToSlot(layout, flight);
         await opened?.();
         ui.dialog.close();
       }), 0);
+    } else if (pendingFlight && ui.dialog.open) {
+      const flight = pendingFlight;
+      pendingFlight = undefined;
+      void flyToSlot(layout, flight);
     }
     // CHEST.C: an emptied junk pile closes its screen.
     if (chest?.junkpile && !chest.aftermath && chestEmpty(chest.contents) && !held && ui.dialog.open) {
@@ -1790,7 +2157,11 @@ export async function showParty(source: Installation, game: GameState, palette: 
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
       if (document.querySelector('dialog[open]:not(#party-screen)')) return;
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      if (event.code === 'KeyI') {
+      if (event.code === 'Escape' && held) {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelHeldAction?.();
+      } else if (event.code === 'KeyI') {
         event.preventDefault();
         confirmExit?.();
       } else if (!side && !event.shiftKey && /^Digit[1-3]$/.test(event.code)) {
@@ -1819,6 +2190,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
     const intro = chest?.intro ?? lock?.intro;
     if (intro) ui.action(intro);
   });
+  await returnFloating(false);
   return emptied ? 'emptied' : 'closed';
 }
 
@@ -1836,7 +2208,7 @@ async function textWindow(host: HTMLDialogElement, uiPalette: Uint8Array, text: 
   popup.onclick = () => popup.close();
   popup.onkeydown = event => {
     if (event.repeat) return;
-    if (['Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
       popup.close();

@@ -1206,6 +1206,19 @@ export class Combat {
     }
   }
 
+  /** Development helper (localhost): kills every remaining monster so the battle ends in victory with full XP and loot. */
+  winInstantly() {
+    if (this.result) return;
+    for (const fighter of this.fighters) {
+      if (fighter.side !== 'monster' || fighter.left) continue;
+      if (hp(fighter).value > 0) this.damage(fighter, hp(fighter).value);
+      else fighter.character.stats!.conditions |= DEAD;
+    }
+    this.orders.clear();
+    this.repeated.clear();
+    this.checkEnd();
+  }
+
   spoils() {
     // COMBAT.C Destroy_participant: only killed monsters (not fled ones) grant experience and loot.
     const killed = this.fighters.filter(fighter => fighter.side === 'monster' && !active(fighter) && !fighter.left);
