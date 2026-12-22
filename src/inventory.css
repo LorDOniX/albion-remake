@@ -134,18 +134,12 @@
 .dos-party-gold canvas { position: absolute; inset: 0; margin: auto; opacity: .55; }
 .dos-party-gold span { position: relative; }
 /* BOOLREQ.C / INPUTNR.C requesters over the inventory. */
-.dos-popup.dos-requester { width: min(46cqw, calc((100dvh - 32px) * .7)); top: 0; }
+.dos-popup.dos-requester { --dos-px: calc(100cqw / 360); width: min(46cqw, calc((100dvh - 32px) * .7)); top: 0; }
 .dos-requester form { display: grid; gap: .45em; }
 .dos-requester-body { display: flex; align-items: center; justify-content: center; gap: .5em; }
 .dos-requester-body canvas { width: 2em; height: auto; flex: none; }
 .dos-requester-text { margin: 0; text-align: center; white-space: pre-line; }
-.dos-requester-amount { display: flex; align-items: center; gap: .5em; }
-.dos-requester-amount input[type="range"] { flex: 1; accent-color: #d4af54; }
-.dos-requester-amount input[type="number"] {
-  width: 4em; padding: .1em .2em; font: inherit; color: inherit; text-align: center;
-  background: #0d0c0a; border: 0; box-shadow: var(--dos-edge);
-}
-.dos-requester-amount input.dos-amount-tenths { width: 5.5em; }
+.dos-requester .dos-number-bar { width: min(100%, calc(128 * var(--dos-px))); margin: 0 auto; }
 .dos-requester-buttons { display: flex; justify-content: center; gap: .6em; }
 .dos-requester-buttons .dos-control { min-width: 4.5em; min-height: 1.3em; }
 .dos-pack {
@@ -226,22 +220,18 @@
 }
 .dos-wait::backdrop { background: transparent; }
 .dos-wait form { display: grid; justify-items: center; gap: calc(6 * var(--dos-px)); }
-.dos-wait label {
-  width: 100%; min-height: calc(34 * var(--dos-px)); padding: calc(2 * var(--dos-px));
+.dos-wait .dos-wait-question {
+  width: 100%; min-height: calc(34 * var(--dos-px)); margin: 0; box-sizing: border-box;
+  padding: calc(2 * var(--dos-px)) calc(3 * var(--dos-px));
   background: #14131566; box-shadow: var(--dos-edge);
 }
-.dos-wait-amount {
-  display: grid; grid-template-columns: 1fr 7fr 1fr; gap: calc(2 * var(--dos-px)); width: 60%;
-}
-.dos-wait button, .dos-wait input {
-  min-width: 0; padding: 0; height: calc(14 * var(--dos-px));
+.dos-wait .dos-number-bar { width: calc(120 * var(--dos-px)); margin: 0; }
+.dos-wait button[value="wait"] {
+  min-width: 0; width: 29%; padding: 0; height: calc(14 * var(--dos-px));
   border: 0; border-radius: 0; font: inherit; color: inherit; text-align: center;
-  background: #14131575; box-shadow: var(--dos-edge); cursor: var(--dos-cursor, default);
+  background: #14131575; box-shadow: var(--dos-edge); cursor: var(--dos-cursor, pointer);
 }
-.dos-wait button:hover, .dos-wait button:focus-visible { background: #8d8e9370; color: white; }
-.dos-wait input { appearance: textfield; background: #565e7c; }
-.dos-wait input::-webkit-inner-spin-button, .dos-wait input::-webkit-outer-spin-button { appearance: none; }
-.dos-wait button[value="wait"] { width: 29%; }
+.dos-wait button[value="wait"]:hover, .dos-wait button[value="wait"]:focus-visible { background: #8d8e9370; color: white; }
 .dos-loot-grid { overflow: auto; scrollbar-width: thin; }
 .dos-popup.dos-aftermath-note {
   position: fixed; inset: var(--note-top, max(8px, calc(50dvh - 116 * var(--dos-px)))) auto auto 50%;

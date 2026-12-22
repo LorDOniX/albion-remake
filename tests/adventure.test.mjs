@@ -3716,3 +3716,43 @@ test('DOS save export roundtrip, OPL2 KSL/feedback, journal/automap notes, and 2
   hd.setHdPortraitStyle('remaster');
   assert.equal(hd.hdPortraitStyle(), 'remaster');
 });
+
+test('same-map EXIT continues the event chain (Jirinaar closed shop door after closing hour)', async () => {
+  const jirinaar = map.parseMap(110, await source.entry('MAPDATA', 110));
+  const texts = await source.mapTexts(110);
+  const start = new events.MapEventState({ switches: new Set(), disabledChains: new Set(), openDoors: new Set(),
+    lootedChests: new Set(), inventory: new Map(), hour: 22 }).find(jirinaar, 71, 53, events.STEP);
+  assert.notEqual(start, undefined);
+
+  const shown = [];
+  const exits = [];
+  const wipes = [];
+  const vmClosed = new events.MapEventState({ switches: new Set(), disabledChains: new Set(), openDoors: new Set(),
+    lootedChests: new Set(), inventory: new Map(), hour: 22 });
+  await vmClosed.run(jirinaar, start, { x: 71, y: 53, yaw: 0 }, {
+    async text(id) { shown.push(events.readMapText(texts, id)); },
+    async exit(mapId, pos) { exits.push({ mapId, x: pos.x, y: pos.y }); },
+    async wipe(type) { wipes.push(type); },
+    async change() {},
+    sound() {},
+  }, { x: 71, y: 53, trigger: events.STEP });
+
+  assert.deepEqual(exits, [{ mapId: 110, x: 71, y: 52 }], 'Closed door bounces party back to (71, 52) on map 110');
+  assert.deepEqual(wipes, [0], 'WIPE(0) runs after same-map bounce');
+  assert.equal(shown.length, 1);
+  assert.match(shown[0], /zavřeny na závoru.*Obchod je určitě zavřen/i);
+
+  // During opening hours (12:00), the same door enters map 119 without showing the closed message.
+  const openExits = [];
+  const openTexts = [];
+  const vmOpen = new events.MapEventState({ switches: new Set(), disabledChains: new Set(), openDoors: new Set(),
+    lootedChests: new Set(), inventory: new Map(), hour: 12 });
+  await vmOpen.run(jirinaar, start, { x: 71, y: 53, yaw: 0 }, {
+    async text(id) { openTexts.push(id); },
+    async exit(mapId, pos) { openExits.push({ mapId, x: pos.x, y: pos.y }); },
+    async change() {},
+    sound() {},
+  }, { x: 71, y: 53, trigger: events.STEP });
+  assert.equal(openExits[0]?.mapId, 119);
+  assert.deepEqual(openTexts, []);
+});

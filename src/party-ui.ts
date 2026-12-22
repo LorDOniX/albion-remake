@@ -2,6 +2,7 @@ import { indexedImage, type IndexedImage, type Installation, type ItemPacket, ty
 import { readPicture } from './picture.ts';
 import { capitalizeCzech, loadTextVariables, parseDialogueText } from './dialogue.ts';
 import './inventory.css';
+import { numberBar } from './main-menu.ts';
 import { interfaceArt, interfaceArtHd } from './interface-art.ts';
 import { readItemUse } from './events.ts';
 import { learnFromScroll, spellClass } from './magic.ts';
@@ -425,48 +426,28 @@ async function requester(host: HTMLDialogElement, text: string,
   form.method = 'dialog';
   const row = node('div', undefined, 'dos-requester-body');
   if (number?.icon) row.append(number.icon);
-  row.append(node('p', text.replace(/\{INK \d+\}/g, '').trim(), 'dos-requester-text'));
+  const labelText = text.replace(/\{INK \d+\}/g, '').trim();
+  row.append(node('p', labelText, 'dos-requester-text'));
   form.append(row);
-  let input: HTMLInputElement | undefined;
-  const units = number?.tenths ? 10 : 1;
+  let value = 1;
+  let bar: HTMLElement | undefined;
   if (number) {
-    const step = String(1 / units);
-    const max = String(number.max / units);
-    const field = node('input');
-    input = field;
-    Object.assign(field, { type: 'number', min: step, max, step, value: step, required: true });
-    if (number.tenths) field.classList.add('dos-amount-tenths');
-    field.setAttribute('aria-label', text);
-    const range = node('input');
-    Object.assign(range, { type: 'range', min: step, max, step, value: step });
-    range.setAttribute('aria-hidden', 'true');
-    range.tabIndex = -1;
-    range.oninput = () => { field.value = range.value; };
-    field.oninput = () => { range.value = field.value; };
-    const amount = node('div', undefined, 'dos-requester-amount');
-    amount.append(range, field);
-    const presets = node('div', undefined, 'dos-requester-buttons');
-    const setAmount = (count: number) => {
-      field.value = range.value = String(count / units);
-    };
-    const half = button('1/2', () => setAmount(Math.max(1, Math.floor(number.max / 2))), 'dos-control');
-    half.title = tr('Polovina dostupného množství', 'Half of the available amount');
-    const all = button('1/1', () => setAmount(number.max), 'dos-control');
-    all.title = tr('Celé dostupné množství', 'The whole available amount');
-    presets.append(half, all);
-    form.append(amount, presets);
+    const format = number.tenths ? (count: number) => (count / 10).toFixed(1) : String;
+    bar = numberBar(1, 1, number.max, next => { value = next; }, { maxButton: true, format, label: labelText });
+    form.append(bar);
   }
   const buttons = node('div', undefined, 'dos-requester-buttons');
-  for (const [value, label] of [['yes', yes], ...(no ? [['no', no]] : [])]) {
+  for (const [choiceValue, label] of [['yes', yes], ...(no ? [['no', no]] : [])]) {
     const choice = node('button', label, 'dos-control');
-    choice.value = value;
-    choice.formNoValidate = value === 'no';
+    choice.value = choiceValue;
+    choice.formNoValidate = choiceValue === 'no';
     buttons.append(choice);
   }
   form.append(buttons);
   popup.append(form);
-  const answer = await inventoryModal(host, popup, text);
-  const value = input ? Math.round(input.valueAsNumber * units) : 1;
+  const chosen = inventoryModal(host, popup, labelText);
+  bar?.focus({ preventScroll: true });
+  const answer = await chosen;
   return answer === 'yes' && (!number || (value >= 1 && value <= number.max)) ? value : undefined;
 }
 // CHEST.C small pictures in PICTURE: the open chest empty and full, and a junk pile.

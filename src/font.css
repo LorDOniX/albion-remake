@@ -12,3 +12,22 @@
   --albion-font: "Albion DOS", Arial, sans-serif;
   --mono: "Albion DOS Mono", ui-monospace, monospace;
 }
+:root[data-font="georgia"] {
+  --albion-font: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, "Times New Roman", serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-font="sans"] {
+  --albion-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-font="humanist"] {
+  --albion-font: "Trebuchet MS", Verdana, Geneva, Tahoma, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-font="mono"] {
+  --albion-font: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+:root[data-font] .dos-dialogue {
+  line-height: calc(10.5 * var(--dos-px));
+}

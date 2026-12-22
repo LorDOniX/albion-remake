@@ -371,11 +371,11 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 #map-message .message-body, #map-message #script-picture { background: #1d1b17d9; border: 2px inset #6f685a; }
 #map-message .message-body { padding: 10px 12px; font: 16px/1.55 var(--albion-font); }
 #map-message form { margin-top: 12px; }
-#map-message form button {
+#map-message:not([data-dos]) form button {
   font: 600 14px var(--albion-font); color: var(--ink); background: #2a2722e6; border: 2px outset #8d8571; border-radius: 3px; padding: 7px 14px;
 }
-#map-message form button.primary { color: var(--gold); }
-#map-message form button:hover { background: #3a352ce6; color: var(--gold); }
+#map-message:not([data-dos]) form button.primary { color: var(--gold); }
+#map-message:not([data-dos]) form button:hover { background: #3a352ce6; color: var(--gold); }
 #party-screen {
   width: min(1040px, calc(100% - 16px)); color: var(--ink);
   background: var(--slab-bg); border: 3px ridge #8d8571; border-radius: 4px;
@@ -523,16 +523,19 @@ body.debugging .game-frame { width: min(100vw - 24px, 120vh, 1100px); }
 #map-message[data-dos-requester][data-dos-list] #message-actions {
   flex-direction: column; flex-wrap: nowrap; max-height: calc(120 * var(--dos-px)); overflow: auto;
 }
-#map-message[data-dos-requester] #message-actions button {
+#map-message[data-dos-requester] #message-actions > .dos-number-bar {
+  flex: 0 0 100%; box-sizing: border-box; padding: 0 calc(26 * var(--dos-px)); margin: 0;
+}
+#map-message[data-dos-requester] #message-actions > button {
   flex: 1 1 0; min-width: calc(60 * var(--dos-px)); max-width: calc(100 * var(--dos-px));
   padding: calc(1 * var(--dos-px)) calc(4 * var(--dos-px)); font: inherit; color: #f3f0ea; text-shadow: inherit;
   background: #16151256; border: 0; border-radius: 0; box-shadow: inset 1px 1px #8d898584, inset -1px -1px #191813b3;
   cursor: var(--dos-cursor, pointer);
 }
-#map-message[data-dos-requester][data-dos-list] #message-actions button { max-width: none; text-align: left; }
-#map-message[data-dos-requester] #message-actions button:hover,
-#map-message[data-dos-requester] #message-actions button:focus-visible { color: #fff4bd; background: #64513584; outline: none; }
-#map-message[data-dos-requester] #message-actions button:active { box-shadow: inset 1px 1px #191813b3, inset -1px -1px #8d898584; }
+#map-message[data-dos-requester][data-dos-list] #message-actions > button { max-width: none; text-align: left; }
+#map-message[data-dos-requester] #message-actions > button:hover,
+#map-message[data-dos-requester] #message-actions > button:focus-visible { color: #fff4bd; background: #64513584; outline: none; }
+#map-message[data-dos-requester] #message-actions > button:active { box-shadow: inset 1px 1px #191813b3, inset -1px -1px #8d898584; }
 #map-message[data-dos-requester] #message-actions input {
   width: 100%; box-sizing: border-box; padding: calc(2 * var(--dos-px)); font: inherit; text-align: center; color: #f3f0ea;
   background: #0d0c0a; border: 0; box-shadow: inset 1px 1px #191813b3, inset -1px -1px #8d898584;

@@ -19,7 +19,7 @@ const DEFAULT_ENTRIES = [0, 1, 3, 4];
 const FAQ = 5;
 
 /** A multiple-choice entry; `gap` puts DIALOGUE.C's empty entry (8 lines) before it. */
-export interface DialogueChoice { value: string; label: string; gap?: boolean }
+export interface DialogueChoice { value: string; label: string; gap?: boolean; used?: boolean }
 export interface TextSpan { text: string; tone?: number; strong?: boolean; technical?: boolean }
 export interface TextPerson { name: string; sex?: number; race?: number; profession?: number }
 /** The characters GAMETEXT.C can select with LEAD, SELF, SUBJ, INVE, DIAL, COMB and VICT. */
@@ -207,6 +207,14 @@ export async function converse(
   cast.partner ??= { name: npc.name ?? '', sex: npc.sex, race: npc.race, profession: npc.profession };
   const history = progress.dialogueHistory ??= new Set();
   const known = progress.knownWords ??= new Set();
+  // GAMETEXT.C USED_NEW_WORD: words already asked of this character show in white (SILVER_TEXT) instead of gold.
+  const askedWords = new Set<string>();
+  const topicPrefix = `${npc.id}:${TOPIC}:0:`;
+  for (const key of history) {
+    if (!key.startsWith(topicPrefix)) continue;
+    const wordText = words[Number(key.slice(topicPrefix.length))];
+    if (wordText) askedWords.add(wordText.toLowerCase());
+  }
   const partner = Boolean(view.hasMember?.(npc.id));
   const system = (id: number, fallbackText: string) => source.systemText(id).catch(() => undefined).then(value => value || fallbackText);
   const standard = await Promise.all(DEFAULT_ENTRIES.filter(entry => entry !== 3 || partner)
@@ -447,6 +455,10 @@ export async function converse(
   let override: Text | undefined;
   let leaving = false;
   for (;;) {
+    if (action.kind === TOPIC && action.value !== undefined) {
+      const asked = words[action.value];
+      if (asked) askedWords.add(asked.toLowerCase());
+    }
     let result = override ? undefined : await execute(action);
     if (!override && !result) {
       // DIALOGUE.C falls back to an any-word handler, then to the standard system replies.
@@ -496,7 +508,7 @@ export async function converse(
         // GAMETEXT.C: each known word once, in alphabetical order.
         const seen = new Set<string>();
         const options = [...known].filter(id => words[id] && !seen.has(words[id].toLowerCase()) && seen.add(words[id].toLowerCase()))
-          .map(id => ({ value: String(id), label: words[id] }))
+          .map(id => ({ value: String(id), label: words[id], used: askedWords.has(words[id].toLowerCase()) }))
           .sort((a, b) => a.label.toLowerCase() < b.label.toLowerCase() ? -1 : a.label.toLowerCase() > b.label.toLowerCase() ? 1 : 0);
         let typedUnknown = '';
         const picked = await view.topics(options, typed => {

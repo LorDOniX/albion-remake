@@ -27,11 +27,17 @@
   display: grid; grid-template-columns: calc(12 * var(--dos-px)) 1fr calc(12 * var(--dos-px));
   height: calc(12 * var(--dos-px)); margin-bottom: calc(5 * var(--dos-px)); outline: none;
 }
+.dos-number-bar[data-has-max] {
+  grid-template-columns: calc(12 * var(--dos-px)) 1fr calc(12 * var(--dos-px)) calc(16 * var(--dos-px));
+}
 .dos-number-bar:focus-visible { box-shadow: 0 0 0 1px #e0b850; }
 .dos-number-step {
-  padding: 0; border: 0; border-radius: 0; background: #14131575; box-shadow: var(--dos-edge);
-  font-size: calc(8 * var(--dos-px)) !important; text-shadow: inherit;
+  display: grid; place-items: center; padding: 0; border: 0; border-radius: 0;
+  font: inherit; color: inherit; cursor: var(--dos-cursor, pointer);
+  background: #14131575; box-shadow: var(--dos-edge, inset 1px 1px #aaa396aa, inset -1px -1px #151410c2);
+  font-size: calc(8 * var(--dos-px)) !important; line-height: 1; text-shadow: inherit;
 }
+.dos-number-max { margin-left: var(--dos-px); letter-spacing: calc(-0.8 * var(--dos-px)); }
 .dos-number-step:hover { background: #8d8e9370; }
 .dos-number-step:active { box-shadow: inset 1px 1px #151410c2, inset -1px -1px #aaa396aa; }
 .dos-number-track {
@@ -42,7 +48,8 @@
   --box: calc(30 * var(--dos-px));
   position: absolute; top: var(--dos-px); bottom: var(--dos-px); width: var(--box);
   left: calc(var(--dos-px) + (100% - var(--box) - 2 * var(--dos-px)) * var(--at, 0));
-  display: grid; place-items: center; background: #8f97b5; color: #f3f0ea;
+  display: grid; place-items: center; line-height: 1; white-space: nowrap;
+  background: #8f97b5; color: #f3f0ea;
   box-shadow: inset 1px 1px #c9cfe4, inset -1px -1px #4d536b; pointer-events: none;
 }
 .dos-options-buttons {

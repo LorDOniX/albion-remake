@@ -65,17 +65,49 @@ function serveData(middlewares: Connect.Server, route: string, folder: string) {
   });
 }
 
-// Build only: emits optional server.htaccess, PWA static files, and bundled AI HD portraits into dist/.
+const PWA_STATIC: Record<string, string> = {
+  'manifest.webmanifest': 'application/manifest+json; charset=utf-8',
+  'icon.svg': 'image/svg+xml',
+  'sw.js': 'text/javascript; charset=utf-8',
+};
+
+// Dev only: Vite serves .json modules as text/javascript, which browsers reject when dynamic import() keeps
+// `{ with: { type: 'json' } }` (needed for Node ESM tests). Strip the import attribute in dev transforms.
+function stripJsonImportAttributes(): Plugin {
+  return {
+    name: 'albion-strip-json-import-attributes',
+    apply: 'serve',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\.[cm]?[jt]s($|\?)/.test(id)) return;
+      if (!code.includes("type: 'json'") && !code.includes('type: "json"')) return;
+      return code.replace(/,\s*\{\s*with\s*:\s*\{\s*type\s*:\s*['"]json['"]\s*\}\s*\}/g, '');
+    },
+  };
+}
+
+// Serves PWA static files from public/ at root in dev (publicDir is false because public/ holds helper HTML pages),
+// and emits optional server.htaccess, PWA static files, and bundled AI HD portraits into dist/ on build.
 function serverHtaccess(): Plugin {
   return {
     name: 'albion-server-htaccess',
-    apply: 'build',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = (request.url ?? '').split('?')[0].replace(/^\/+/, '');
+        const mime = PWA_STATIC[path];
+        if (!mime) return next();
+        const file = resolve('public', path);
+        if (!existsSync(file)) return next();
+        response.setHeader('Content-Type', mime);
+        createReadStream(file).pipe(response);
+      });
+    },
     generateBundle() {
       const htaccess = resolve('server.htaccess');
       if (existsSync(htaccess)) {
         this.emitFile({ type: 'asset', fileName: '.htaccess', source: readFileSync(htaccess, 'utf8') });
       }
-      for (const name of ['manifest.webmanifest', 'icon.svg', 'sw.js']) {
+      for (const name of Object.keys(PWA_STATIC)) {
         this.emitFile({ type: 'asset', fileName: name, source: readFileSync(resolve('public', name), 'utf8') });
       }
       const portraitsDir = resolve('hd/portraits');
@@ -97,7 +129,7 @@ export default defineConfig({
   base: './',
   // public/ holds the helper pages, which Vite has to process, so it is not Vite's static asset folder.
   publicDir: false,
-  plugins: [directoryRoutes(), gameData(), serverHtaccess()],
+  plugins: [directoryRoutes(), gameData(), stripJsonImportAttributes(), serverHtaccess()],
   build: {
     rolldownOptions: {
       input: {

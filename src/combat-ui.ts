@@ -559,7 +559,8 @@ class Battlefield {
     }
     ctx.restore();
     this.floats = this.floats.filter(float => now - float.start < 1100);
-    ctx.font = 'bold 11px "Albion DOS", Arial, sans-serif';
+    const uiFont = getComputedStyle(document.documentElement).getPropertyValue('--albion-font').trim() || '"Albion DOS", Arial, sans-serif';
+    ctx.font = `bold 11px ${uiFont}`;
     ctx.textAlign = 'center';
     for (const float of this.floats) {
       const t = (now - float.start) / 1100;
@@ -571,7 +572,7 @@ class Battlefield {
     }
     ctx.globalAlpha = 1;
     if (this.caption) {
-      ctx.font = '11px "Albion DOS", Arial, sans-serif';
+      ctx.font = `11px ${uiFont}`;
       const width = Math.min(VIEW_WIDTH - 8, ctx.measureText(this.caption).width + 16);
       ctx.fillStyle = '#000a';
       ctx.fillRect((VIEW_WIDTH - width) / 2, 4, width, 16);

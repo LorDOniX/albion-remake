@@ -22,8 +22,24 @@ function modal(host: HTMLElement, popup: HTMLDialogElement, label: string) {
   });
 }
 
+export interface NumberBarOptions {
+  /** Show a double-arrow `>>` button next to `>` that jumps directly to `max`. */
+  maxButton?: boolean;
+  /** Custom display formatter for the sliding knob (e.g. broken tenths for gold: `12.5`). */
+  format?: (value: number) => string;
+  /** Accessible label for the slider. */
+  label?: string;
+}
+
 /** INPUTNR.C Number_bar: arrows at both ends and the value in a box that slides along the bar. */
-function numberBar(value: number, min: number, max: number, change: (value: number) => void) {
+export function numberBar(
+  value: number,
+  min: number,
+  max: number,
+  change: (value: number) => void,
+  options: NumberBarOptions = {},
+) {
+  const format = options.format ?? String;
   const bar = node('div', undefined, 'dos-number-bar');
   const less = node('button', '<', 'dos-number-step');
   const track = node('div', undefined, 'dos-number-track');
@@ -34,17 +50,32 @@ function numberBar(value: number, min: number, max: number, change: (value: numb
   more.setAttribute('aria-label', tr('Více', 'More'));
   track.append(knob);
   bar.append(less, track, more);
+  const widest = Math.max(format(min).length, format(max).length);
+  if (widest > 4) knob.style.setProperty('--box', `calc(${Math.min(54, widest * 6 + 6)} * var(--dos-px))`);
   bar.setAttribute('role', 'slider');
   bar.tabIndex = 0;
+  if (options.label) bar.setAttribute('aria-label', options.label);
   bar.setAttribute('aria-valuemin', String(min));
   bar.setAttribute('aria-valuemax', String(max));
   const set = (next: number) => {
     value = Math.max(min, Math.min(max, Math.round(next)));
-    knob.textContent = String(value);
+    const text = format(value);
+    knob.textContent = text;
     knob.style.setProperty('--at', String((value - min) / (max - min || 1)));
     bar.setAttribute('aria-valuenow', String(value));
+    if (options.format) bar.setAttribute('aria-valuetext', text);
     change(value);
   };
+  if (options.maxButton) {
+    bar.toggleAttribute('data-has-max', true);
+    const jumpMax = node('button', '>>', 'dos-number-step dos-number-max');
+    jumpMax.type = 'button';
+    const maxLabel = `${tr('Maximum', 'Maximum')} (${format(max)})`;
+    jumpMax.title = maxLabel;
+    jumpMax.setAttribute('aria-label', maxLabel);
+    jumpMax.addEventListener('click', () => set(max));
+    bar.append(jumpMax);
+  }
   set(value);
   // Held arrows repeat, as the DOS buttons do while pressed.
   const hold = (step: number) => (event: PointerEvent) => {
@@ -58,6 +89,8 @@ function numberBar(value: number, min: number, max: number, change: (value: numb
   };
   less.addEventListener('pointerdown', hold(-1));
   more.addEventListener('pointerdown', hold(1));
+  less.addEventListener('click', event => { if (event.detail === 0) set(value - 1); });
+  more.addEventListener('click', event => { if (event.detail === 0) set(value + 1); });
   const fromPointer = (event: PointerEvent) => {
     const rect = track.getBoundingClientRect(), box = knob.getBoundingClientRect().width;
     set(min + (event.clientX - rect.left - box / 2) / Math.max(1, rect.width - box) * (max - min));
@@ -68,11 +101,18 @@ function numberBar(value: number, min: number, max: number, change: (value: numb
     fromPointer(event);
   });
   track.addEventListener('pointermove', event => { if (track.hasPointerCapture(event.pointerId)) fromPointer(event); });
+  bar.addEventListener('wheel', event => {
+    event.preventDefault();
+    const step = event.shiftKey ? Math.max(10, Math.round((max - min) / 10)) : 1;
+    set(value + (event.deltaY < 0 ? step : -step));
+  }, { passive: false });
   bar.addEventListener('keydown', event => {
-    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10 }[event.key];
+    const page = Math.max(10, Math.round((max - min) / 10));
+    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -page, PageUp: page }[event.key];
     if (step !== undefined) { event.preventDefault(); set(value + step); }
     else if (event.key === 'Home') { event.preventDefault(); set(min); }
     else if (event.key === 'End') { event.preventDefault(); set(max); }
+    else if (event.key === 'Enter') { event.preventDefault(); bar.closest('form')?.requestSubmit(); }
   });
   return bar;
 }

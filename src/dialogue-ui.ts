@@ -252,10 +252,11 @@ export class DialogueScreen {
         this.text.hidden = false;
         resolve(value);
       };
-      for (const { value, label: word } of known) {
+      for (const { value, label: word, used } of known) {
         const entry = node('button', 'dos-dialogue-word', word);
         entry.type = 'button';
         entry.setAttribute('role', 'option');
+        if (used) entry.toggleAttribute('data-used', true);
         entry.onclick = () => finish(value);
         list.append(entry);
       }

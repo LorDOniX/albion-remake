@@ -14,7 +14,7 @@ import { CHANGE_NPC_GRAPHIC, CHANGE_NPC_MOVEMENT, EVERY_HOUR, EVERY_STEP, EXAMIN
   type ActionSets, type EventEffects, type Interaction, type MapChange, type PlaceService, type Spawn } from './events.ts';
 import { canStand, combatBackgroundAt, expandMapChanges, FIRST_WALL, isBlocked, loadWorld, type Surface, type World, type World3D } from './map.ts';
 import { AUTO_SAVE_SLOT, exportSavesJson, importSavesJson, listSaves, loadGame, QUICK_SAVE_SLOT, saveGame, type SaveInfo } from './saves.ts';
-import { inputStringWindow, optionsWindow, saveWindow, type OptionChoice, type SaveRow } from './main-menu.ts';
+import { inputStringWindow, numberBar, optionsWindow, saveWindow, type OptionChoice, type SaveRow } from './main-menu.ts';
 import { onOptions } from './options.ts';
 import { MAP_NAMES } from './map-names.ts';
 import { MapScene } from './scene.ts';
@@ -449,12 +449,33 @@ async function openMap(id: number, { destination, restored, fresh }: MapOptions 
   if (mapLoadDepth >= 16) throw new Error(tr(`Mapa ${id}: příliš mnoho zanořených přechodů.`, `Map ${id}: too many nested transitions.`));
   mapLoadDepth++;
   const wasLoading = loading;
-  loading = true;
-  updateControls();
-  setStatus(tr(`Načítám mapu ${id}…`, `Loading map ${id}...`));
+  // EVENTS.C Do_map_exit (New_map_nr == 0): a same-map jump moves in place without tearing down the map.
+  const inPlace = Boolean(destination && !fresh && !restored && world?.map.id === id && scene);
+  if (!inPlace) {
+    loading = true;
+    updateControls();
+    setStatus(tr(`Načítám mapu ${id}…`, `Loading map ${id}...`));
+  }
   try {
     const source = installation;
     if (!source) return;
+    if (inPlace && world && scene && destination) {
+      if (destination.x < 1 || destination.x > world.map.width
+        || destination.y < 1 || destination.y > world.map.height) {
+        throw new Error(tr(`Cílová pozice v mapě ${id} je mimo mapu.`, `The target position on map ${id} is outside the map.`));
+      }
+      const previous = currentSpawn();
+      scene.restorePose({ x: destination.x - 0.5, z: destination.y - 0.5, yaw: destination.yaw, pitch: 0 });
+      const { x, z, yaw } = scene.getPose();
+      updatePose(x, z, yaw);
+      if (world.kind === '3d') exploreAutomap(world, game.events, currentSpawn());
+      if (destination.x !== previous.x || destination.y !== previous.y) {
+        const position = currentSpawn();
+        const step = eventState.find(world.map, position.x, position.y, STEP);
+        if (step !== undefined) await eventState.run(world.map, step, position, mapEffects(source, world.map));
+      }
+      return true;
+    }
     let nextGame = fresh ?? restored ?? game;
     if ((id === 122 || id === 200) && !nextGame.party && !restored) {
       // An isolated Gratogel checkpoint, built from the original character sheets.
@@ -1108,7 +1129,7 @@ async function openJournal() {
 }
 
 function showMessage(title: string, text: string | MessageText, choices: DialogueChoice[] = [],
-  portrait?: Portrait, numberInput?: HTMLInputElement, script?: { picture?: Portrait; blank: boolean; cinematic?: boolean },
+  portrait?: Portrait, numberInput?: HTMLElement, script?: { picture?: Portrait; blank: boolean; cinematic?: boolean },
   figure?: HTMLCanvasElement, mapOverlay = false) {
   element('message-title').textContent = title;
   const body = element('message-text');
@@ -1188,7 +1209,7 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
   messageDialog.toggleAttribute('data-spoken', dos && !requester && Boolean(portrait));
   messageDialog.toggleAttribute('data-dos-requester', requester);
   messageDialog.toggleAttribute('data-dos-choices', dos && asking && !requester);
-  messageDialog.toggleAttribute('data-dos-list', requester && actions.length > 2);
+  messageDialog.toggleAttribute('data-dos-list', requester && !numberInput && actions.length > 2);
   messageDialog.toggleAttribute('data-map-overlay', dos && !requester && overlay === frame);
   const click = dos && !asking && interfacePalette ? interfaceArtHd('click', interfacePalette) : undefined;
   if (click) {
@@ -1238,6 +1259,7 @@ function showMessage(title: string, text: string | MessageText, choices: Dialogu
     messageDialog.showModal();
     body.scrollTop = 0;
     if (dos && !asking) messageDialog.focus({ preventScroll: true });
+    if (numberInput && !(numberInput instanceof HTMLInputElement)) numberInput.focus({ preventScroll: true });
     if (script) {
       body.focus({ preventScroll: true });
       body.scrollTop = 0;
@@ -1395,15 +1417,10 @@ async function refreshRoster() {
 }
 
 async function askAmount(title: string, text: string, max: number) {
-  const input = document.createElement('input');
-  input.type = 'number';
-  input.min = '1';
-  input.max = String(max);
-  input.value = '1';
-  input.required = true;
-  input.setAttribute('aria-label', text);
-  const choice = await showMessage(title, text, [{ value: 'submit', label: tr('Potvrdit', 'OK') }], undefined, input);
-  if (choice === 'submit' && input.validity.valid) return input.valueAsNumber;
+  let value = 1;
+  const bar = numberBar(1, 1, max, next => { value = next; }, { maxButton: true, label: text });
+  const choice = await showMessage(title, text, [{ value: 'submit', label: tr('Potvrdit', 'OK') }], undefined, bar);
+  if (choice === 'submit') return value;
 }
 
 function memberPresent(id: number, conscious = false) {
@@ -2576,26 +2593,15 @@ async function waitHours() {
   dialog.style.setProperty('--wait-center', `${frame.top + frame.height * .4}px`);
   const form = document.createElement('form');
   form.method = 'dialog';
-  const question = document.createElement('label');
-  question.htmlFor = 'wait-hours';
+  const question = document.createElement('p');
+  question.className = 'dos-wait-question';
   question.textContent = tr('Kolik hodin počkat?', 'How many hours to wait?');
-  const hours = document.createElement('input');
-  Object.assign(hours, { id: question.htmlFor, type: 'number', min: '1', max: '24', value: '1', required: true, autofocus: true });
-  const amount = document.createElement('div');
-  amount.className = 'dos-wait-amount';
-  const adjust = (change: number, name: string) => {
-    const arrow = document.createElement('button');
-    arrow.type = 'button';
-    arrow.textContent = change < 0 ? '‹' : '›';
-    arrow.setAttribute('aria-label', name);
-    arrow.onclick = () => { hours.value = String(Math.max(1, Math.min(24, (hours.valueAsNumber || 1) + change))); };
-    return arrow;
-  };
-  amount.append(adjust(-1, tr('Méně hodin', 'Fewer hours')), hours, adjust(1, tr('Více hodin', 'More hours')));
+  let value = 1;
+  const bar = numberBar(1, 1, 24, next => { value = next; }, { maxButton: true, label: question.textContent });
   const ok = document.createElement('button');
   ok.textContent = 'OK';
   ok.value = 'wait';
-  form.append(question, amount, ok);
+  form.append(question, bar, ok);
   dialog.append(form);
   dialog.setAttribute('aria-label', question.textContent);
   dialog.oncontextmenu = event => { event.preventDefault(); dialog.close(); };
@@ -2603,7 +2609,9 @@ async function waitHours() {
   modalOpen++;
   updateControls();
   try {
-    return await dialogChoice(dialog) === 'wait' ? hours.valueAsNumber : undefined;
+    const chosen = dialogChoice(dialog);
+    bar.focus({ preventScroll: true });
+    return await chosen === 'wait' ? value : undefined;
   } finally {
     modalOpen = Math.max(0, modalOpen - 1);
     updateControls();
@@ -2615,7 +2623,8 @@ async function waitHours() {
  *  black or white and 4/5 fade it back in from black or white (COLOURS.C, paletteFade). */
 async function wipeScreen(type: number) {
   const shade = element('cinematic-fade');
-  if (type === 1) await wipeOut();
+  if (type === 0) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  else if (type === 1) await wipeOut();
   else if (type === 2 || type === 3) await paletteFade(shade, type === 2 ? '#000' : '#fff', false);
   else if (type === 4 || type === 5) await paletteFade(shade, type === 4 ? '#000' : '#fff', true);
 }
@@ -3308,6 +3317,20 @@ hdPortraitSelect.addEventListener('change', () => {
   portraitCache.clear();
   void updateHud();
 });
+const fontSelect = element<HTMLSelectElement>('font-family');
+const FONT_CHOICES = new Set(['dos', 'georgia', 'sans', 'humanist', 'mono']);
+const applyFontChoice = (choice: string) => {
+  const mapped = choice === 'serif' ? 'georgia' : choice;
+  const valid = FONT_CHOICES.has(mapped) ? mapped : 'dos';
+  if (valid === 'dos') delete document.documentElement.dataset.font;
+  else document.documentElement.dataset.font = valid;
+  fontSelect.value = valid;
+};
+applyFontChoice(readSetting('albion-font') ?? 'dos');
+fontSelect.addEventListener('change', () => {
+  applyFontChoice(fontSelect.value);
+  writeSetting('albion-font', fontSelect.value);
+});
 const fillScreenToggle = element<HTMLInputElement>('fill-screen');
 fillScreenToggle.checked = readSetting('albion-fill-screen') === '1';
 gameScreen.toggleAttribute('data-fill', fillScreenToggle.checked);
@@ -3994,7 +4017,7 @@ touchModeSelect.addEventListener('change', () => {
   writeSetting('albion-touch-controls', mode);
   touchUi.setVisible(mode);
 });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !import.meta.env.DEV) {
   void navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 if (import.meta.hot) {

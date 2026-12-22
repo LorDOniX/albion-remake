@@ -108,6 +108,7 @@
   box-shadow: inset 1px 1px #151410c2, inset -1px -1px #aaa39666;
 }
 .dos-dialogue-word { color: #f0cf6a; line-height: calc(11 * var(--dos-px)); text-align: left; }
+.dos-dialogue-word[data-used] { color: #f3f0ea; }
 .dos-dialogue-word-input {
   position: static; padding: calc(2 * var(--dos-px)) calc(9 * var(--dos-px)); font: inherit; line-height: calc(10 * var(--dos-px));
   color: #f3f0ea; text-shadow: inherit; border: 0; border-radius: 0; cursor: var(--dos-cursor, pointer);

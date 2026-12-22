@@ -654,7 +654,12 @@ export class MapEventState {
           }
           const destination = readExit(data, map.id, position);
           await effects.exit(destination.mapId, destination.position);
-          return destination;
+          rebase();
+          // EVENTS.C Map_Exit_event: only leaving the map breaks a map event chain; a same-map jump (such as being
+          // pushed back from a closed shop door) continues with its follow-up blocks (wipe, sound, text).
+          if (destination.mapId !== map.id && !signalSet) return destination;
+          position = destination.position;
+          break;
         }
         case DOOR: {
           if ((argument !== END && openDoors.has(argument)) || !data[1]) {
