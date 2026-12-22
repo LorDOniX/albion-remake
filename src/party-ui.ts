@@ -1,6 +1,6 @@
 import { indexedImage, type IndexedImage, type Installation, type ItemPacket, type Loot } from './assets.ts';
 import { readPicture } from './picture.ts';
-import { capitalizeCzech, parseDialogueText } from './dialogue.ts';
+import { capitalizeCzech, loadTextVariables, parseDialogueText } from './dialogue.ts';
 import './inventory.css';
 import { interfaceArt, interfaceArtHd } from './interface-art.ts';
 import { readItemUse } from './events.ts';
@@ -26,7 +26,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, clas
 }
 
 type Action = (work: () => Promise<void>, message?: string) => void;
-type Screen = { dialog: HTMLDialogElement; content: HTMLElement; feedback: HTMLElement; action: Action };
+type Screen = { dialog: HTMLDialogElement; content: HTMLElement; feedback: HTMLElement; action: Action; redraw: () => Promise<void> };
 
 function button(label: string, work: () => void, className = 'quiet') {
   const element = node('button', label, className);
@@ -46,6 +46,7 @@ async function screen(title: string, draw: (ui: Screen) => Promise<void>, invent
   const preventClose = (event: Event) => { if (active) event.preventDefault(); };
   const ui: Screen = {
     dialog, content, feedback,
+    redraw: () => dialog.open ? draw(ui) : Promise.resolve(),
     action(work, message) {
       if (active) return;
       active = true;
@@ -905,6 +906,20 @@ export async function showParty(source: Installation, game: GameState, palette: 
       : Promise.resolve(true);
   const lock = side?.kind === 'lock' ? side : undefined;
   const merchant = side?.kind === 'merchant' ? side : undefined;
+  let selected = game.party.find(member => member.id === memberId) ?? partyLeader(game)!;
+  await loadTextVariables(source).catch(() => undefined);
+  const personOf = (who?: PartyMember) => who && {
+    name: who.name, sex: who.stats?.sex, race: who.stats?.race, profession: who.stats?.profession,
+  };
+  const formatText = (raw: string, person: PartyMember = selected, price?: number) => {
+    const leader = personOf(partyLeader(game));
+    const inv = personOf(person);
+    const parsed = parseDialogueText(raw, {
+      leader, self: inv, subject: inv, inventory: inv,
+      ...(price !== undefined ? { price } : {}),
+    });
+    return capitalizeCzech(parsed.spans.map(span => span.text).join('').trim());
+  };
   // Inventory and merchant system texts; %s, %d.%u and {…} codes are filled in by sys().
   const systemTexts = new Map(await Promise.all([
     15, 16, 17, 18, 19, 20, 21, 51, 52, 53, 54, 55, 56, 62, 66, 71, 72, 73, 131, 132, 184, 186, 191, 192, 193, 515, 516, 531,
@@ -912,10 +927,12 @@ export async function showParty(source: Installation, game: GameState, palette: 
   ]
     .map(async id => [id, await source.systemText(id).catch(() => '')] as const)));
   const sys = (id: number, fallback: string, ...values: (string | number)[]) => {
-    let text = (systemTexts.get(id) || fallback).replace(/\{INK \d+\}/g, '');
+    let text = systemTexts.get(id) || fallback;
     for (const value of values) text = text.replace(/%l?[sdu]/, String(value));
-    return capitalizeCzech(text.replace(/\{INVE\}\{NAME\}/g, String(values[0] ?? ''))
-      .replace(/\{LEAD\}\{NAME\}/g, partyLeader(game)?.name ?? '').trim());
+    const named = typeof values[0] === 'string'
+      ? (game.party?.find(other => other.name === values[0]) ?? { ...selected, name: values[0] })
+      : selected;
+    return formatText(text, named);
   };
   let emptied = false;
   const chestTitle = chest?.aftermath ? sys(548, 'Předměty zanechány vzadu')
@@ -932,7 +949,6 @@ export async function showParty(source: Installation, game: GameState, palette: 
     if (!canvas) return;
     return copyCanvas(canvas);
   };
-  let selected = game.party.find(member => member.id === memberId) ?? partyLeader(game)!;
   let held: Held | undefined;
   type Flight = { place: string; icon: number; frames?: number; count?: number; from?: { x: number; y: number }; force?: boolean };
   // INVITEMS.C Move_drag_HDOB_towards_object / DOOR.C Abort_drag_drop_mode: icon glides from cursor into its target slot.
@@ -1068,6 +1084,43 @@ export async function showParty(source: Installation, game: GameState, palette: 
     const owner = (id: number) => party.find(other => other.id === id)!;
     const stock = merchant ? await merchantStock(source, game, merchant.shop) : undefined;
     const notice = (text: string) => requester(ui.dialog, text);
+    /** INVITEMS.C / MERCHANT.C Show_moving_item: glides a bought or sold item icon between inventory and merchant. */
+    const flyBetween = async (fromSelector: string, toSelector: string, itemId: number, count: number, hideSource = false) => {
+      const currentLayout = ui.content.firstElementChild as HTMLElement | null;
+      if (!currentLayout?.isConnected) return;
+      const fromEl = currentLayout.querySelector<HTMLElement>(fromSelector);
+      const toEl = currentLayout.querySelector<HTMLElement>(toSelector);
+      if (!fromEl || !toEl) return;
+      const data = await source.item(itemId).catch(() => undefined);
+      const icon = data ? await art.icon(data.icon, false, data.iconFrames) : undefined;
+      if (!icon || !currentLayout.isConnected) return;
+      const box = currentLayout.getBoundingClientRect();
+      const fromRect = fromEl.getBoundingClientRect(), toRect = toEl.getBoundingClientRect();
+      const unit = box.width / 360;
+      const sprite = node('div', undefined, 'dos-carried dos-flying');
+      sprite.append(icon);
+      if (count > 1) sprite.append(node('span', String(count), 'inv-count'));
+      currentLayout.append(sprite);
+      const startX = fromRect.left - box.left + (fromRect.width - 16 * unit) / 2;
+      const startY = fromRect.top - box.top + (fromRect.height - 16 * unit) / 2;
+      const endX = toRect.left - box.left + (toRect.width - 16 * unit) / 2;
+      const endY = toRect.top - box.top + (toRect.height - 16 * unit) / 2;
+      const hiddenChildren = hideSource
+        ? [...fromEl.children].filter((child): child is HTMLElement => child instanceof HTMLElement)
+        : [];
+      for (const child of hiddenChildren) child.style.visibility = 'hidden';
+      try {
+        await sprite.animate([
+          { transform: `translate(${startX}px, ${startY}px)` },
+          { transform: `translate(${endX}px, ${endY}px)` },
+        ], { duration: 360, easing: 'ease-in-out', fill: 'forwards' }).finished;
+      } catch {
+        // Cancelled if layout changed.
+      } finally {
+        for (const child of hiddenChildren) child.style.removeProperty('visibility');
+        sprite.remove();
+      }
+    };
 
     /** MERCHANT.C PUM_Buy_merchant_item: how many (if more than one), the price requester, then into the backpack. */
     const buyFlow = async (index: number, buyer: PartyMember, target?: number) => {
@@ -1088,12 +1141,20 @@ export async function showParty(source: Installation, game: GameState, palette: 
       const total = quantity * price;
       // PLACES.C Place_buy_requester: the merchant's own text with {PRIC} and maybe its own button texts, else text 557.
       const own = merchant.prompt === undefined ? undefined : buyRequesterText(merchant.prompt, total);
-      const prompt = (own?.question ?? sys(557, '"Bude to %d.%u mincí. Chceš to koupit?"'))
-        .replace(/%d|%u/, String(Math.floor(total / 10))).replace(/%d|%u/, String(total % 10)).replace(/\{INK \d+\}/g, '');
-      if (!await requester(ui.dialog, prompt, own?.buttons ?? YES_NO)) return;
+      const rawPrompt = (own?.question ?? (systemTexts.get(557) || '"Bude to %d.%u mincí. Chceš to koupit?"'))
+        .replace(/%d|%u/, String(Math.floor(total / 10))).replace(/%d|%u/, String(total % 10));
+      const prompt = formatText(rawPrompt, buyer, total);
+      const buttons = own?.buttons
+        ? { yes: formatText(own.buttons.yes, buyer, total), no: formatText(own.buttons.no, buyer, total) }
+        : YES_NO;
+      if (!await requester(ui.dialog, prompt, buttons)) return;
+      const emptiesShelf = packet.count !== 255 && quantity >= packet.count;
       await buyInto(source, game, merchant.shop, merchant.rate, index, quantity, buyer.id, target);
       merchant.traded = true;
-      await notice(merchant.bought === undefined ? sys(576, 'Předměty byly koupeny.') : withPrice(merchant.bought, total));
+      const buyDest = target !== undefined && buyer.id === member.id ? `[data-place="pack:${target}"]` : `[data-place="member:${buyer.id}"]`;
+      await flyBetween(`[data-place="shop:${index}"]`, buyDest, packet.item, quantity, emptiesShelf);
+      await ui.redraw();
+      await notice(merchant.bought === undefined ? sys(576, 'Předměty byly koupeny.') : formatText(withPrice(merchant.bought, total), buyer, total));
     };
     /** INVITEMS.C PUM_Sell_item: how many (unless part of a stack is already in hand), the merchant's offer, then the gold. */
     const sellFlow = async (ref: ItemLocation, count?: number) => {
@@ -1115,6 +1176,8 @@ export async function showParty(source: Installation, game: GameState, palette: 
         YES_NO)) return;
       // INVITEMS.C PUM_Sell_inventory_item takes the items from the member first.
       if (!await itemAction(ref.body ? 'unequip' : 'take', ref.member, packet)) return;
+      const soldItem = packet.item;
+      const emptiesSlot = quantity >= packet.count;
       try {
         if (ref.body) await sell(source, game, merchant.shop, merchant.rate, { ...packet, count: quantity }, ref);
         else await sellFromBackpack(source, game, merchant.shop, merchant.rate, ref, quantity);
@@ -1124,6 +1187,11 @@ export async function showParty(source: Installation, game: GameState, palette: 
         return void await notice(full ? sys(581, 'Kupec nemá dostatek skladovacích prostor!') : String(error instanceof Error ? error.message : error));
       }
       merchant.traded = true;
+      const sellFrom = ref.member === member.id
+        ? `[data-place="${ref.body ? 'body' : 'pack'}:${ref.slot}"]`
+        : `[data-place="member:${ref.member}"]`;
+      await flyBetween(sellFrom, '.dos-merchant-list', soldItem, quantity, emptiesSlot);
+      await ui.redraw();
       await notice(sys(583, 'Předměty byly prodány.'));
     };
     /** INVITEMS.C: picking up a stack asks how many to take (at least one); undefined when cancelled. */
@@ -1966,6 +2034,7 @@ export async function showParty(source: Installation, game: GameState, palette: 
         const slot = await itemButton(source, art, packet.count === 255 ? { ...packet, count: 1 } : packet, `${title} ${index + 1}`);
         at(slot, 17 + (index % 6) * 17, 15 + Math.floor(index / 6) * 21, 16, 20);
         slot.classList.add('dos-chest-slot');
+        slot.dataset.place = `shop:${index}`;
         slot.toggleAttribute('data-held', held?.kind === 'shop' && held.slot === index);
         dropTarget(slot, async current => {
           if (current.kind === 'pack') await sellFlow(current.ref, current.count);

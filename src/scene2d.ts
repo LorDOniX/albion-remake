@@ -269,15 +269,15 @@ export class MapScene2D {
     };
   }
 
-  /** 2D_MAP.C Select_M2_ModInit: the mouse area is the leader's figure (16 × 32, a big guy 32 × 48) with two squares
-   *  on the left and right, one above and one below: a normal figure reaches two squares up, a big guy three. */
+  /** 2D_MAP.C Select_M2_ModInit expanded by +1 tile on all four sides: left 3, right 3 (big guy 4), up 3 (big guy 4),
+   *  down 2 around the leader's square. */
   canSelectTile({ x, y }: { x: number; y: number }) {
     const world = this.world;
     const map = world?.map;
     if (!world || !map || x < 1 || y < 1 || x > map.width || y > map.height) return false;
     const leader = this.position();
     const big = bigGuy(world);
-    return x >= leader.x - 2 && x <= leader.x + (big ? 3 : 2) && y >= leader.y - (big ? 3 : 2) && y <= leader.y + 1;
+    return x >= leader.x - 3 && x <= leader.x + (big ? 4 : 3) && y >= leader.y - (big ? 4 : 3) && y <= leader.y + 2;
   }
 
   /** NPCS.C Search_2D_NPC: the person whose figure covers the square's bottom left pixel, the one most in front

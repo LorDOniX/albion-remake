@@ -3866,9 +3866,11 @@ if (import.meta.env.DEV) {
 }
 const cheatToggle = element<HTMLInputElement>('cheat-mode');
 const openCheatBtn = element<HTMLButtonElement>('open-cheat-console');
+const hudCheatBtn = element<HTMLButtonElement>('cheat-hud-button');
 const applyCheatMode = (on: boolean) => {
   document.body.dataset.cheat = on ? '1' : '0';
   openCheatBtn.hidden = !on;
+  hudCheatBtn.hidden = !on;
   if (openCheatBtn.parentElement) openCheatBtn.parentElement.hidden = !on;
   writeSetting('albion-cheat-mode', on ? '1' : '0');
 };
@@ -3891,6 +3893,7 @@ function openCheatConsole() {
   if (!dialog.open) dialog.showModal();
 }
 openCheatBtn.addEventListener('click', openCheatConsole);
+hudCheatBtn.addEventListener('click', openCheatConsole);
 element('cheat-teleport').addEventListener('click', async () => {
   if (!installation) return;
   const mapId = Math.max(1, Math.min(512, Number(element<HTMLInputElement>('cheat-map').value) || 300));
@@ -3915,21 +3918,27 @@ element('cheat-add-item').addEventListener('click', async () => {
     element('cheat-status').textContent = tr(`Předmět #${id} neexistuje.`, `Item #${id} does not exist.`);
   }
 });
-element('cheat-heal').addEventListener('click', () => {
+element('cheat-heal').addEventListener('click', async () => {
   for (const member of game.party ?? []) {
     if (!member.stats) continue;
-    member.stats.health.value = member.stats.health.max;
-    member.stats.magic.value = member.stats.magic.max;
+    const eff = installation ? await effectiveStats(installation, member) : member.stats;
+    member.stats.health.value = Math.max(member.stats.health.max, eff?.health.max ?? 0);
+    member.stats.magic.value = Math.max(member.stats.magic.max, eff?.magic.max ?? 0);
     member.stats.conditions = 0;
   }
+  settleHudHealth();
   void updateHud();
-  element('cheat-status').textContent = tr('Celá družina uzdravena a vyléčena.', 'Entire party healed and cured.');
+  element('cheat-status').textContent = tr('Celá družina uzdravena, vyléčena a mana doplněna.', 'Entire party healed, cured, and mana restored.');
 });
 element('cheat-gold').addEventListener('click', () => {
   alterResources(game, 'gold', 1000); // 100.0 gold (stored in tenths)
+  void updateHud();
+  element('cheat-status').textContent = tr('Přidáno 100.0 zlata.', 'Added 100.0 gold.');
+});
+element('cheat-food').addEventListener('click', () => {
   alterResources(game, 'rations', 20);
   void updateHud();
-  element('cheat-status').textContent = tr('Přidáno 100.0 zlata a 20 zásob.', 'Added 100.0 gold and 20 rations.');
+  element('cheat-status').textContent = tr('Přidáno 20 jídla.', 'Added 20 rations.');
 });
 element('cheat-reveal-map').addEventListener('click', () => {
   if (!world || world.kind !== '3d') {

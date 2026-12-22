@@ -86,6 +86,8 @@
           <div class="hud-actions">
             <button type="button" id="automap-button" class="hud-menu" aria-controls="automap" aria-pressed="false"
               title="Automapa (Tab)" data-en-title="Automap (Tab)" hidden data-en="Map">Mapa</button>
+            <button type="button" id="cheat-hud-button" class="hud-menu" title="Cheat / Debug konzole (Ctrl+Shift+D)"
+              data-en-title="Cheat / Debug Console (Ctrl+Shift+D)" aria-label="Cheat / Debug konzole" data-en-aria-label="Cheat / Debug Console" hidden>Cheat</button>
             <button type="button" id="fullscreen-button" class="hud-menu" title="Celá obrazovka (F11)" data-en-title="Fullscreen (F11)" aria-label="Celá obrazovka" data-en-aria-label="Fullscreen">⛶</button>
             <button type="button" id="game-menu-button" class="hud-menu" aria-label="Herní nabídka (Esc)" data-en-aria-label="Game menu (Esc)">☰</button>
           </div>
@@ -297,8 +299,9 @@
         <button type="button" id="cheat-add-item" class="menu-item" data-en="Give item">Přidat předmět</button>
       </div>
       <div class="settings-data-actions">
-        <button type="button" id="cheat-heal" class="menu-item" data-en="Full heal &amp; cure party">Uzdravit celou družinu</button>
-        <button type="button" id="cheat-gold" class="menu-item" data-en="+100 gold &amp; +20 rations">+100 zlata &amp; +20 zásob</button>
+        <button type="button" id="cheat-heal" class="menu-item" data-en="Full heal &amp; mana">Uzdravit celou družinu (HP &amp; MP)</button>
+        <button type="button" id="cheat-gold" class="menu-item" data-en="+100 gold">+100 zlata</button>
+        <button type="button" id="cheat-food" class="menu-item" data-en="+20 rations">+20 jídla</button>
         <button type="button" id="cheat-reveal-map" class="menu-item" data-en="Reveal 3D automap">Odhalit 3D automapu</button>
       </div>
       <p id="cheat-status" class="settings-data"></p>
