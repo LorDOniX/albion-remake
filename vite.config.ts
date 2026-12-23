@@ -1,5 +1,5 @@
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 
 // The helper pages live in public/ as named HTML files; the old folder addresses (/xld, /xld/, …) still lead there.
@@ -23,11 +23,59 @@ function directoryRoutes(): Plugin {
 }
 
 // Dev only: serves XLDLIBS from ALBION_DATA (default original-game-czech-language) at /__albion and those of the English
-// game from ALBION_DATA_EN (default game-en) at /__albion-en, so the game starts without a folder picker.
+// game from ALBION_DATA_EN (default game-en) at /__albion-en, plus optional external ALBION_HD / ALBION_VIDEOS / ALBION_MUSIC
+// folders so `npm run dev` from a companion deploy folder sees HD textures and media immediately.
+const OVERLAY_MIME: Record<string, string> = {
+  '.json': 'application/json; charset=utf-8',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
+  '.mp3': 'audio/mpeg',
+};
+
+function serveOverlay(middlewares: Connect.Server, route: string, folder: string | undefined) {
+  if (!folder) return;
+  const root = resolve(folder);
+  try { if (!statSync(root).isDirectory()) return; } catch { return; }
+  middlewares.use(route, (request, response, next) => {
+    const path = decodeURIComponent((request.url ?? '/').split('?')[0]).replace(/^\/+/, '');
+    if (!path) return next();
+    const file = resolve(root, path);
+    if (!file.startsWith(root + sep)) { response.statusCode = 403; response.end(); return; }
+    let stat;
+    try { stat = statSync(file); if (!stat.isFile()) return next(); } catch { return next(); }
+    const type = OVERLAY_MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
+    const range = request.headers.range;
+    if (range && stat.size > 0) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match) {
+        const start = match[1] ? Number(match[1]) : 0;
+        const end = match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+        if (start <= end && start < stat.size) {
+          response.writeHead(206, {
+            'Content-Type': type,
+            'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': end - start + 1,
+          });
+          createReadStream(file, { start, end }).pipe(response);
+          return;
+        }
+      }
+    }
+    response.writeHead(200, { 'Content-Type': type, 'Content-Length': stat.size, 'Accept-Ranges': 'bytes' });
+    createReadStream(file).pipe(response);
+  });
+}
+
 function gameData(): Plugin {
   return { name: 'albion-game-data', apply: 'serve', configureServer(server) {
     serveData(server.middlewares, '/__albion', process.env.ALBION_DATA ?? 'original-game-czech-language');
     serveData(server.middlewares, '/__albion-en', process.env.ALBION_DATA_EN ?? 'game-en');
+    serveOverlay(server.middlewares, '/hd', process.env.ALBION_HD);
+    serveOverlay(server.middlewares, '/videos', process.env.ALBION_VIDEOS);
+    serveOverlay(server.middlewares, '/music', process.env.ALBION_MUSIC);
   } };
 }
 
