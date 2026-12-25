@@ -45,18 +45,22 @@ const INDEXED_FRAGMENT = `#ifdef USE_MAP
   diffuseColor *= sRGBTransferEOTF( vec4( idxNow, texture2D( map, vMapUv ).a ) );
 #endif`;
 const LOOK_STEP = DOS_WINDOW_HEIGHT / 4;
-// 3D_MOVE.C (MAIN.EXE 0x1dbf2..0x1e52d) at 60 Hz (MAIN.EXE 0x109e1 / 0x89834):
-// rotation: speed * 60 / 16384 * 2π rad/s (keyboard 40 -> 0.92 rad/s, mouse 60 -> 1.38 rad/s);
+// 3D_MOVE.C (MAIN.EXE 0x1dbf2..0x1e52d) driven by Update_duration (MAIN.EXE 0x757f0..0x75835):
+// the PIT runs at 60 Hz (MAIN.EXE 0x109e1 / 0x89843), AND Update_display adds +1 tick every frame (`inc eax` at
+// 0x7581a/0x7582a: Update_duration = (now - last) + 1), yielding ~120–130 effective ticks/s at 60–70 Hz VGA vsync
+// (2× the naive 60 Hz timer rate).
+// rotation: speed * ticks / 16384 * 2π rad/s (keyboard 40 -> 1.84 rad/s, mouse 60 -> 2.76 rad/s);
 // movement: speed / (1 << (10 - Square_size_log2)) * (2^14 / 2^16) / Square_size = speed / 4096 squares/tick,
-// independent of LABDATA.Square_size (keyboard 166 / 100 / 67 -> 2.43 / 1.46 / 0.98 squares/s; mouse 230 / 150 / 100).
-const KEY_TURN = 40 * 60 * 2 * Math.PI / 16384;
-const KEY_FORWARD = 166 * 60 / 4096;
-const KEY_BACKWARD = 100 * 60 / 4096;
-const KEY_LATERAL = 67 * 60 / 4096;
-const MOUSE_TURN = 60 * 60 * 2 * Math.PI / 16384;
-const MOUSE_FORWARD = 230 * 60 / 4096;
-const MOUSE_LATERAL = 100 * 60 / 4096;
-const MOUSE_BACKWARD = 150 * 60 / 4096;
+// independent of LABDATA.Square_size (keyboard 166 / 100 / 67 -> 4.86 / 2.93 / 1.96 squares/s; mouse 230 / 150 / 100).
+const DOS_3D_TICKS_PER_SEC = 120;
+const KEY_TURN = 40 * DOS_3D_TICKS_PER_SEC * 2 * Math.PI / 16384;
+const KEY_FORWARD = 166 * DOS_3D_TICKS_PER_SEC / 4096;
+const KEY_BACKWARD = 100 * DOS_3D_TICKS_PER_SEC / 4096;
+const KEY_LATERAL = 67 * DOS_3D_TICKS_PER_SEC / 4096;
+const MOUSE_TURN = 60 * DOS_3D_TICKS_PER_SEC * 2 * Math.PI / 16384;
+const MOUSE_FORWARD = 230 * DOS_3D_TICKS_PER_SEC / 4096;
+const MOUSE_LATERAL = 100 * DOS_3D_TICKS_PER_SEC / 4096;
+const MOUSE_BACKWARD = 150 * DOS_3D_TICKS_PER_SEC / 4096;
 const DOS_WINDOW_WIDTH = 360;
 const CORNER_3D_SIZE = 20;
 // 3D_MAP.C Left_3D_object: a corner turns 90° in FULLTURN_STEPS / 2 frames of ANGLE_STEPS / (2 · FULLTURN_STEPS).
@@ -188,7 +192,8 @@ export class MapScene {
   private panes: { tintIndex: number; material: THREE.Material; table?: THREE.DataTexture }[] = [];
   private sprites: THREE.Mesh[] = [];
   private mapObjects = new Map<number, THREE.Mesh>();
-  private obstacles: { x: number; z: number; halfWidth: number }[] = [];
+  private obstacles: { tileX: number; tileZ: number; x: number; z: number; halfWidth: number }[] = [];
+  private noclip = false;
   private materials = new Set<THREE.Material>();
   private geometries = new Set<THREE.BufferGeometry>();
   private world?: World3D;
@@ -554,7 +559,11 @@ export class MapScene {
         group.add(sprite);
         this.sprites.push(sprite);
         if (stationary && object.flags & BLOCKS_WALKING) {
-          this.obstacles.push({ x: sprite.position.x, z: sprite.position.z, halfWidth: width / 2 });
+          // 3D_MOVE.C Check_3D_object_group_collision (MAIN.EXE 0x1ebb0..0x1f1b8): static group objects are tested only on
+          // their own map tile, and part.x/part.z live in the 0..512 sub-tile space (on squareSize <= 256 maps like
+          // map 122 / LABDATA 106, dividing worldWidth by squareSize inflated collision boxes 2x-4x and pinched corridors).
+          const halfWidth = object.worldWidth / Math.max(512, lab.squareSize) / 2;
+          this.obstacles.push({ tileX: x, tileZ: z, x: sprite.position.x, z: sprite.position.z, halfWidth });
         }
       }
     };
@@ -948,16 +957,31 @@ export class MapScene {
     if (redraw && this.world) this.refresh(this.world);
   }
 
+  /** Temporary debug/cheat mode: walk through walls and 3D objects while staying inside the map bounds. */
+  setNoclip(on: boolean) {
+    this.noclip = on;
+  }
+
+  private canWalkTo(x: number, z: number) {
+    if (!this.world) return false;
+    if (this.noclip) return x >= 0.05 && z >= 0.05 && x <= this.world.map.width - 0.05 && z <= this.world.map.height - 0.05;
+    return this.canMove(x, z);
+  }
+
   private canMove(x: number, z: number) {
+    // 3D_MOVE.C Check_3D_object_group_collision: wall edges use RADIUS, while 3D objects test the point directly
+    // against ±halfWidth on the target tile only (never spilling across tile seams to pinch e.g. map 122 22,30 -> 21,30).
+    const tileX = Math.floor(x), tileZ = Math.floor(z);
     return this.world && canStand(this.world, x, z, RADIUS) && !this.obstacles.some(object =>
-      Math.abs(object.x - x) < object.halfWidth + RADIUS && Math.abs(object.z - z) < object.halfWidth + RADIUS);
+      object.tileX === tileX && object.tileZ === tileZ
+      && Math.abs(object.x - x) < object.halfWidth && Math.abs(object.z - z) < object.halfWidth);
   }
 
   /** If a map change (e.g. a wall collapsing behind the party) or a restored pose leaves the camera inside a wall's
    *  collision margin, push it gently to the nearest valid spot on the current tile (or an adjacent open tile). */
   private nudgeOutOfCollision() {
     const world = this.world;
-    if (!world) return;
+    if (!world || this.noclip) return;
     const position = this.camera.position;
     if (this.canMove(position.x, position.z)) return;
     const col = Math.floor(position.x), row = Math.floor(position.z);
@@ -1271,10 +1295,14 @@ export class MapScene {
     // MAP.C Before_move: an overweight member keeps the party from moving; turning still works.
     if (!this.halted && (dx || dz) && this.moveBlocked) this.moveBlocked();
     else if (!this.halted && (dx || dz)) {
-      if (!this.canMove(position.x, position.z)) this.nudgeOutOfCollision();
+      if (!this.noclip && !this.canMove(position.x, position.z)) this.nudgeOutOfCollision();
       const previous = this.tilePosition();
-      if (dx && this.canMove(position.x + dx, position.z)) position.x += dx;
-      if (dz && this.canMove(position.x, position.z + dz)) position.z += dz;
+      const substeps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
+      const sx = dx / substeps, sz = dz / substeps;
+      for (let i = 0; i < substeps; i++) {
+        if (sx && this.canWalkTo(position.x + sx, position.z)) position.x += sx;
+        if (sz && this.canWalkTo(position.x, position.z + sz)) position.z += sz;
+      }
       const current = this.tilePosition();
       if (current.x !== previous.x || current.y !== previous.y) this.onStep(current);
     }

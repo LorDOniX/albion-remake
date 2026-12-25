@@ -557,7 +557,7 @@ export class MapEventState {
     signalSet?: { blocks: { data: Uint8Array; next: number }[]; texts: string[] },
   ): Promise<ScriptLocation | undefined> {
     const blocks = signalSet?.blocks ?? map.events.blocks;
-    const seen = new Set<string>();
+    let steps = 0;
     const continuations: { index: number; target: EventTarget }[] = [];
     const draft = structuredClone(this.progress);
     let { switches, disabledChains, openDoors, lootedChests, inventory } = draft;
@@ -615,9 +615,8 @@ export class MapEventState {
       }
       const block = blocks[index];
       const blockIndex = index;
-      const visited = `${target.x}:${target.y}:${index}`;
-      if (!block || seen.has(visited)) throw new Error(`Neplatný řetězec událostí v mapě ${map.id}.`);
-      seen.add(visited);
+      // Allow legitimate random-retry loops (e.g. map 200 mosquitoes jumping 111 -> 93) while still guarding true cycles.
+      if (!block || ++steps > 4096) throw new Error(`Neplatný řetězec událostí v mapě ${map.id}.`);
       const { data, next } = block;
       if (!supported(data)) {
         effects.diagnostic?.(`Mapa ${map.id}, událost ${index} (${target.x}, ${target.y}): nepodporovaný příkaz ${data[0]}/${data[1]}.`);

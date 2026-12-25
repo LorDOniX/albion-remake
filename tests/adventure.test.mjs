@@ -14,7 +14,7 @@ writeFileSync(join(js, 'package.json'), '{"type":"module"}');
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', 'false',
   '--rewriteRelativeImportExtensions', '--rootDir', '.', '--outDir', js], { stdio: 'inherit' });
 const moduleFrom = name => import(pathToFileURL(join(js, 'src', name + '.js')).href);
-const [{ Installation, decodeCzech }, { converse, loadTextVariables, parseDialogueText }, events, map, npcs, { startOriginalGame }, tiles, party, combat,
+const [{ Installation, decodeCzech }, { converse, fixCzechCase, loadTextVariables, parseDialogueText }, events, map, npcs, { startOriginalGame }, tiles, party, combat,
   { runScript }, { readPicture }, places, movement, lighting, audio, magic, monsterAi, xmiPlayer, saves, dosSave, hd] =
   await Promise.all(['assets', 'dialogue', 'events', 'map', 'npcs', 'state', 'tiles', 'party', 'combat',
     'campaign-script', 'picture', 'places', 'movement2d', 'lighting', 'audio', 'magic', 'monster-ai', 'xmi-player', 'saves', 'dos-save', 'hd'].map(moduleFrom));
@@ -3755,4 +3755,82 @@ test('same-map EXIT continues the event chain (Jirinaar closed shop door after c
   }, { x: 71, y: 53, trigger: events.STEP });
   assert.equal(openExits[0]?.mapId, 119);
   assert.deepEqual(openTexts, []);
+});
+
+test('playthrough regressions: map 200 mosquito loop, Czech double-caps, Argim crystal offer, and dialogue script texts', async () => {
+  // 1. Map 200 mosquito chain (block 86..114) loops 111 -> 93 on random miss without throwing and deals 25% HP damage.
+  const map200 = map.parseMap(200, await source.entry('MAPDATA', 200));
+  const texts200 = await source.mapTexts(200);
+  const vm200 = new events.MapEventState({ switches: new Set(), disabledChains: new Set(), openDoors: new Set(),
+    lootedChests: new Set(), inventory: new Map() });
+  const shown200 = [];
+  const changes200 = [];
+  let rolls = 0;
+  // Roll 0 (block 88, 10% encounter check): hit (< 0.1).
+  // Rolls 1..25 (blocks 93..111, wrapping around 111 -> 93 more than twice): miss (0.99), then hit (0.01).
+  await vm200.run(map200, 86, { x: 10, y: 10, yaw: 0 }, {
+    async text(id) { shown200.push(events.readMapText(texts200, id)); },
+    async change() {},
+    async changeCharacter(data) { changes200.push([...data]); },
+    random() {
+      const r = rolls++;
+      if (r === 0) return 0.01;
+      return r <= 25 ? 0.99 : 0.01;
+    },
+    sound() {},
+  }, { x: 10, y: 10, trigger: events.STEP });
+  assert.ok(rolls > 25, `Expected mosquito loop to wrap multiple times (rolls=${rolls})`);
+  assert.match(shown200[0] ?? '', /Malá létající/i);
+  assert.ok(changes200.some(d => d[0] === 8 && d[1] === 2 && d[2] === 7 && d[8] === 25),
+    `Expected CHANGE_DATA 25% LP damage, got ${JSON.stringify(changes200)}`);
+
+  // 2. Czech double-cap shift typos like "NAstalo dlouhé ticho" normalize at render time.
+  assert.equal(fixCzechCase('NAstalo dlouhé ticho.'), 'Nastalo dlouhé ticho.');
+  assert.equal(textOf(parseDialogueText('NAstalo dlouhé ticho.')), 'Nastalo dlouhé ticho.');
+
+  // 3. Argim (EVNTSET 195) offers {BLOK001} in MC_NO_DEFAULT when party carries a music crystal (278),
+  //    and giving it runs EXECUTE (block 121): consumes 1 crystal, sets switch 560, clears switch 559.
+  const argim = await npcs.readNpcCharacter(source, 195);
+  const { events: argimProgress } = await startOriginalGame(source);
+  argimProgress.switches.add(559);
+  argimProgress.switches.add(561);
+  argimProgress.inventory.set(278, 2);
+  let sawCrystalChoice = false;
+  const transfers = [];
+  await converse(source, argim, argimProgress, {
+    async present(_text, choices) {
+      const give = choices.find(choice => choice.value === 'default:1');
+      if (give) {
+        sawCrystalChoice = /hudební krystal/i.test(give.label);
+        return 'default:1';
+      }
+      return choices.at(-1)?.value ?? '';
+    },
+    async topics() { return ''; },
+    async items() { return '278'; },
+    async transferItem(item, delta) { transfers.push([item, delta]); },
+  });
+  assert.ok(sawCrystalChoice, 'Argim should offer {BLOK001} to hand over a music crystal');
+  assert.deepEqual(transfers, [[278, -1]]);
+  assert.equal(argimProgress.inventory.get(278), 1);
+  assert.equal(argimProgress.switches.has(560), true);
+  assert.equal(argimProgress.switches.has(559), false);
+
+  // 4. Dialogue-launched SCRIPT 18 (EVNTSET 131, Aliis tour) receives EVNTTXT 131, not MAPTEXT 114 ("Ručník.").
+  const aliis = { id: 131, name: 'Aliis', sets: [131], sex: 1, race: 0, profession: 0 };
+  const { events: aliisProgress } = await startOriginalGame(source);
+  let scriptCall;
+  let aliisStep = 0;
+  await converse(source, aliis, aliisProgress, {
+    async present(_text, choices) {
+      if (scriptCall || aliisStep++ > 4) return choices.find(c => c.value === 'default:4')?.value ?? '';
+      const tour = choices.find(c => /prohléd|ukázat|dům|ano/i.test(c.label));
+      return tour?.value ?? choices[0]?.value ?? '';
+    },
+    async topics() { return ''; },
+    async items() { return ''; },
+    async script(id, eventTexts) { scriptCall = { id, eventTexts }; },
+  });
+  assert.equal(scriptCall?.id, 18);
+  assert.match(scriptCall?.eventTexts?.[27] ?? '', /Zde vidíte bazén/);
 });

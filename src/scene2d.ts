@@ -6,7 +6,7 @@ import { animationTick, cyclePalette } from './lighting.ts';
 import { NpcClock, OBJECT_NPC, type MapNpc } from './npcs.ts';
 import { TICK_MS_2D_BIG, TICK_MS_2D_SMALL } from './party.ts';
 import type { EventProgress, ViewPose } from './state.ts';
-import { bigGuy, canNpcStep2D, MOVE_DIRECTIONS, SLEEPING1_STATE, SLEEPING2_STATE, STANDING_STATE, targetView,
+import { bigGuy, canNpcStep2D, MOVE_DIRECTIONS, OFFSETS8, SLEEPING1_STATE, SLEEPING2_STATE, STANDING_STATE, targetView,
   tileState2D, tryMove2D } from './movement2d.ts';
 import { ADD_NEXT_ICON, canStep2D, collision2D, npcSpriteKey, overlayAt, TILE_DIRECTIONS, TILE_SIZE, TILE_SOLID, underlayAt, type World2D } from './tiles.ts';
 
@@ -60,6 +60,7 @@ const npcKey = (key: string) => `npc:${key}`;
 export class MapScene2D {
   private renderer: IndexedRenderer;
   private world?: World2D;
+  private noclip = false;
   /** HD pack (hd.ts) for the images it has, drawn at the screen's resolution. */
   private hd?: HdPack;
   private trail: TrailSegment[] = [];
@@ -459,6 +460,11 @@ export class MapScene2D {
     };
   }
 
+  /** Temporary debug/cheat mode: walk through walls, furniture and NPCs in 2D while staying inside the map. */
+  setNoclip(on: boolean) {
+    this.noclip = on;
+  }
+
   /** _2D_scale: a big guy walks a square in four frames, a small one in eight. */
   private moveMs() {
     return this.world && bigGuy(this.world) ? 4 * FRAME_MS : 8 * FRAME_MS;
@@ -472,8 +478,23 @@ export class MapScene2D {
     if (this.moveBlocked) { this.moveBlocked(); return; }
     const p = this.position();
     const view = this.facing();
-    const moved = tryMove2D(world, { x: p.x, y: p.y, view, state: this.state, slide: this.slide,
-      reverseSlide: this.reverseSlide }, direction, (x, y) => Boolean(this.npcAt(x, y)));
+    let moved;
+    if (this.noclip) {
+      const [ox, oy] = OFFSETS8[direction] ?? [0, 0];
+      const nx = Math.max(1, Math.min(world.map.width, p.x + ox));
+      const ny = Math.max(1, Math.min(world.map.height, p.y + oy));
+      const dx = nx - p.x, dy = ny - p.y;
+      moved = {
+        x: nx, y: ny, dx, dy,
+        view: targetView(p.x, p.y, nx, ny, view),
+        state: STANDING_STATE,
+        slide: undefined, reverseSlide: undefined,
+        success: Boolean(dx || dy),
+      };
+    } else {
+      moved = tryMove2D(world, { x: p.x, y: p.y, view, state: this.state, slide: this.slide,
+        reverseSlide: this.reverseSlide }, direction, (x, y) => Boolean(this.npcAt(x, y)));
+    }
     this.slide = moved.slide;
     this.reverseSlide = moved.reverseSlide;
     const previous = this.pose;

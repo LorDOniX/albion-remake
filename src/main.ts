@@ -358,6 +358,7 @@ function displayMap(current: World, spawn?: Spawn) {
       (palette, watching, time) => specialItemHud.draw(game.events, palette, undefined, watching, time));
     if (!scene2D.cursors) updateCursors();
     scene2D.setHd(hdToggle.checked ? hdPack : undefined, false);
+    scene2D.setNoclip(cheatNoclipToggle.checked);
     scene2D.show(current, spawn);
     scene = scene2D;
   } else {
@@ -370,6 +371,7 @@ function displayMap(current: World, spawn?: Spawn) {
       scene3D.setLongView(longView.checked);
       scene3D.setHd(hdToggle.checked ? hdPack : undefined, false);
       scene3D.setFarView(fullLight);
+      scene3D.setNoclip(cheatNoclipToggle.checked);
       if (!scene3D.cursors) updateCursors();
     } catch {
       element('empty-title').textContent = tr('WebGL 2 není dostupný', 'WebGL 2 is not available');
@@ -829,6 +831,7 @@ function printf(template: string, values: (string | number)[]) {
 
 async function changeCharacter(source: Installation, data: Uint8Array, itemUser?: { owner: number; subject: number }) {
   await applyCharacterChange(source, game, data, itemUser);
+  void updateHud();
   if (data[1] === 8) await announceLevels(source);
 }
 
@@ -1718,13 +1721,16 @@ async function talkTo(source: Installation, id: number, member = false) {
       return await showMessage(person.name, text, [{ value: 'yes', label: yes }, { value: 'no', label: no }], portrait) === 'yes';
     },
     alterResource: (key, delta) => alterResources(game, key, delta),
-    async script(script) {
+    async script(script, texts) {
       if (!world) return;
+      // SCRIPT.C: a script launched from a dialogue runs over the map with the dialogue's EVNTTXT handle.
+      screen.setHidden(true);
       modalOpen = Math.max(0, modalOpen - 1);
       updateControls();
       try {
-        await playCampaignScript(source, world.map, script, currentSpawn());
+        await playCampaignScript(source, world.map, script, currentSpawn(), texts);
       } finally {
+        screen.setHidden(false);
         modalOpen++;
         updateControls();
       }
@@ -1813,7 +1819,7 @@ let scriptDepth = 0;
 const SCRIPT_FRAME_MS = 50;
 let activeCinematic: Cinematic | undefined;
 
-async function playCampaignScript(source: Installation, map: World['map'], id: number, position: Spawn) {
+async function playCampaignScript(source: Installation, map: World['map'], id: number, position: Spawn, eventTexts?: readonly string[]) {
   if (scriptDepth >= 8) throw new Error(`Mapa ${map.id}: příliš hluboké volání scénáře ${id}.`);
   scriptDepth++;
   const view = scene === scene2D ? scene2D : undefined;
@@ -1823,7 +1829,7 @@ async function playCampaignScript(source: Installation, map: World['map'], id: n
       world.palette, message => reportDiagnostic(`Mapa ${map.id}, scénář ${id}, ${message}`))
     : undefined);
   try {
-    const [script, texts] = await Promise.all([source.entry('SCRIPT', id), source.mapTexts(map.id)]);
+    const [script, texts] = await Promise.all([source.entry('SCRIPT', id), eventTexts ? Promise.resolve(eventTexts) : source.mapTexts(map.id)]);
     const portraits = new Map<number, Promise<{ name: string; portrait: number }>>();
     const pictures = new Map<number, Promise<Portrait>>();
     return await runScript(id, script, { mapId: map.id, position }, {
@@ -2445,7 +2451,7 @@ async function handleSave(load: boolean, slot: number, quiet = false, name?: str
       const restored = await loadGame(slot, edition);
       showGame();
       if (await openMap(restored.location!.mapId, { restored })) {
-        if (slot === QUICK_SAVE_SLOT) setStatus(tr('Rychlé uložení načteno (F7).', 'Quick save loaded (F7).'));
+        if (slot === QUICK_SAVE_SLOT) setStatus(tr('Rychlé uložení načteno (F7 / F9).', 'Quick save loaded (F7 / F9).'));
         focusView();
       } else if (!world) showTitle();
     } else if (world && scene) {
@@ -3573,6 +3579,11 @@ for (const view of [canvas, canvas2D]) {
   });
 }
 window.addEventListener('keydown', event => {
+  // Always suppress browser-default F7 (Caret Browsing) / F9 even on key-repeat or while a dialog is open.
+  if (!event.altKey && !event.ctrlKey && !event.metaKey
+      && (event.code === 'F7' || event.key === 'F7' || event.code === 'F9')) {
+    event.preventDefault();
+  }
   if (gameScreen.hidden || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   if (document.querySelector('dialog[open]') || !element('context-menu').hidden) return;
   if (event.code === 'Escape') {
@@ -3591,7 +3602,7 @@ window.addEventListener('keydown', event => {
   } else if (event.code === 'F6' && !event.defaultPrevented) {
     event.preventDefault();
     void quickSave();
-  } else if (event.code === 'F7' && !event.defaultPrevented) {
+  } else if (event.code === 'F7' || event.key === 'F7' || event.code === 'F9') {
     event.preventDefault();
     void quickLoad();
   } else if (event.code === 'F11' && !event.defaultPrevented) {
@@ -3890,11 +3901,26 @@ if (import.meta.env.DEV) {
 const cheatToggle = element<HTMLInputElement>('cheat-mode');
 const openCheatBtn = element<HTMLButtonElement>('open-cheat-console');
 const hudCheatBtn = element<HTMLButtonElement>('cheat-hud-button');
+const cheatNoclipToggle = element<HTMLInputElement>('cheat-noclip');
+const applyNoclip = (on: boolean) => {
+  cheatNoclipToggle.checked = on;
+  scene3D?.setNoclip(on);
+  scene2D?.setNoclip(on);
+  hudCheatBtn.textContent = on ? tr('Cheat (Zdi)', 'Cheat (Noclip)') : 'Cheat';
+};
+cheatNoclipToggle.addEventListener('change', () => {
+  const on = cheatNoclipToggle.checked;
+  applyNoclip(on);
+  element('cheat-status').textContent = on
+    ? tr('Procházení zdí zapnuto (dočasně pro toto sezení).', 'Walk through walls enabled (temporary for this session).')
+    : tr('Procházení zdí vypnuto.', 'Walk through walls disabled.');
+});
 const applyCheatMode = (on: boolean) => {
   document.body.dataset.cheat = on ? '1' : '0';
   openCheatBtn.hidden = !on;
   hudCheatBtn.hidden = !on;
   if (openCheatBtn.parentElement) openCheatBtn.parentElement.hidden = !on;
+  if (!on && cheatNoclipToggle.checked) applyNoclip(false);
   writeSetting('albion-cheat-mode', on ? '1' : '0');
 };
 cheatToggle.checked = readSetting('albion-cheat-mode') === '1';
@@ -4017,8 +4043,39 @@ touchModeSelect.addEventListener('change', () => {
   writeSetting('albion-touch-controls', mode);
   touchUi.setVisible(mode);
 });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !import.meta.env.DEV) {
-  void navigator.serviceWorker.register('./sw.js').catch(() => {});
+declare const __ALBION_BUILD_ID__: string | undefined;
+
+if (location.protocol.startsWith('http') && !import.meta.env.DEV) {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then(reg => reg.update().catch(() => {}))
+      .catch(() => {});
+  }
+  const currentBuild = typeof __ALBION_BUILD_ID__ === 'string' ? __ALBION_BUILD_ID__ : '';
+  if (currentBuild) {
+    const cleanUrl = new URL(location.href);
+    if (cleanUrl.searchParams.has('_v')) {
+      cleanUrl.searchParams.delete('_v');
+      history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
+    const reloadKey = 'albion-reloaded-build';
+    fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() as Promise<{ build?: string }> : undefined))
+      .then(async info => {
+        const latest = info?.build;
+        if (!latest || latest === currentBuild) return;
+        if (sessionStorage.getItem(reloadKey) === latest) return;
+        sessionStorage.setItem(reloadKey, latest);
+        if ('caches' in window) {
+          const keys = await caches.keys().catch(() => []);
+          await Promise.all(keys.map(key => caches.delete(key).catch(() => false)));
+        }
+        const freshUrl = new URL(location.href);
+        freshUrl.searchParams.set('_v', latest);
+        location.replace(freshUrl.toString());
+      })
+      .catch(() => {});
+  }
 }
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {

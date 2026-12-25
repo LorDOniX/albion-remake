@@ -704,9 +704,31 @@ export async function playCombat(source: Installation, combat: Combat, backdrop:
   dialog.tabIndex = -1;
 
   return new Promise<CombatResult>((resolve, reject) => {
+    let closed = false;
+    // Chromium's CloseWatcher force-closes a <dialog> after repeated Escape presses even when `cancel` is prevented;
+    // prevent Escape on keydown (on window so focus outside #combat-screen is covered too) AND immediately re-open
+    // if the browser ever closes #combat-screen unexpectedly.
+    const guardEscape = (event: KeyboardEvent) => {
+      if (event.code !== 'Escape' || closed || !dialog.open) return;
+      if (document.querySelector('dialog[open]:not(#combat-screen)')) return;
+      const menu = document.getElementById('context-menu');
+      if (menu && !menu.hidden) return;
+      event.preventDefault();
+    };
+    const reopenIfClosed = () => {
+      if (!closed && !dialog.open) {
+        dialog.showModal();
+        dialog.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener('keydown', guardEscape, true);
+    dialog.addEventListener('close', reopenIfClosed);
     const close = () => {
+      closed = true;
       closeContextMenu();
       dialog.onkeydown = null;
+      window.removeEventListener('keydown', guardEscape, true);
+      dialog.removeEventListener('close', reopenIfClosed);
       dialog.removeEventListener('cancel', preventCancel);
       view.dispose();
       dialog.close();
@@ -937,7 +959,7 @@ export async function playCombat(source: Installation, combat: Combat, backdrop:
           listeners.abort();
           render();
         };
-        dialog.addEventListener('cancel', back, { once: true, signal: listeners.signal });
+        dialog.addEventListener('cancel', event => { event.preventDefault(); back(); }, { once: true, signal: listeners.signal });
         view.canvas.addEventListener('click', back, { once: true, signal: listeners.signal });
         // TACTICAL.C PUM_View_combat: the battle stays in view until the user clicks or presses a key.
         dialog.addEventListener('keydown', event => { event.preventDefault(); back(); }, { once: true, signal: listeners.signal });

@@ -400,7 +400,7 @@ export async function openAutomap(canvas: HTMLCanvasElement, closeButton: HTMLBu
     const x = (paddingX + at.x - 1) * TILE - left;
     const y = (paddingY + at.y - 1) * TILE - top;
     const base = icon(47);
-    const direction = (Math.round(-at.yaw / (Math.PI / 4)) + 8) % 8;
+    const direction = ((Math.round(-at.yaw / (Math.PI / 4)) % 8) + 8) % 8;
     const flag = icon((progress.specialItems ?? 0) & 1 ? 48 + direction : 46);
     if (base) ctx.drawImage(base, x * scale, (y - 16) * scale, iconPx, iconPx);
     if (flag) ctx.drawImage(flag, x * scale, (y - 32) * scale, iconPx, iconPx);

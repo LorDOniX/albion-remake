@@ -87,6 +87,10 @@ export class DialogueScreen {
     this.root.style.height = `${viewport.getBoundingClientRect().height}px`;
   }
 
+  setHidden(hidden: boolean) {
+    this.root.hidden = hidden;
+  }
+
   close() {
     this.resize.disconnect();
     this.root.remove();

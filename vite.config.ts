@@ -1,6 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { defineConfig, type Connect, type Plugin } from 'vite';
+
+const BUILD_ID = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${randomBytes(3).toString('hex')}`;
 
 // The helper pages live in public/ as named HTML files; the old folder addresses (/xld, /xld/, …) still lead there.
 const PAGES = ['xld', 'maps', 'story', 'monsters', 'items', 'spells', 'jukebox'];
@@ -156,8 +159,15 @@ function serverHtaccess(): Plugin {
         this.emitFile({ type: 'asset', fileName: '.htaccess', source: readFileSync(htaccess, 'utf8') });
       }
       for (const name of Object.keys(PWA_STATIC)) {
-        this.emitFile({ type: 'asset', fileName: name, source: readFileSync(resolve('public', name), 'utf8') });
+        let source = readFileSync(resolve('public', name), 'utf8');
+        if (name === 'sw.js') source = source.replace(/__ALBION_BUILD_ID__/g, BUILD_ID);
+        this.emitFile({ type: 'asset', fileName: name, source });
       }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: `${JSON.stringify({ build: BUILD_ID })}\n`,
+      });
       const portraitsDir = resolve('hd/portraits');
       if (existsSync(portraitsDir)) {
         for (const entry of readdirSync(portraitsDir, { withFileTypes: true })) {
@@ -175,6 +185,9 @@ function serverHtaccess(): Plugin {
 
 export default defineConfig({
   base: './',
+  define: {
+    __ALBION_BUILD_ID__: JSON.stringify(BUILD_ID),
+  },
   // public/ holds the helper pages, which Vite has to process, so it is not Vite's static asset folder.
   publicDir: false,
   plugins: [directoryRoutes(), gameData(), stripJsonImportAttributes(), serverHtaccess()],

@@ -64,9 +64,13 @@ const BROKEN_VARIABLE = /(\p{L})?(?:\(|(?<![{\p{L}]))(LEAD|SUBJ|INVE|SELF|DIAL|C
 
 // Original Czech DOS FONTS0.XLD had no uppercase Czech glyphs, so sentence starts, quotes, labels and
 // all-caps abbreviations ("šTě", "žB-") used lowercase accented letters ("útok", "řekni", ". úžasná").
+// Also fixes the few original Czech shift-typos where two leading letters were capitalized ("NAstalo", "FAsiir", ...).
+const DOUBLE_CAP_TYPO = /\b(NAstalo|NAprosto|MAsivn|SAmozřejm|MUsím|KAždičk|FAsiir)/g;
+
 export function fixCzechCase(text: string, atStart = false) {
-  if (!/[áéíóúůčďěňřšťžý]/.test(text)) return text;
-  let out = text
+  let out = text.replace(DOUBLE_CAP_TYPO, word => word[0] + word[1].toLowerCase() + word.slice(2));
+  if (!/[áéíóúůčďěňřšťžý]/.test(out)) return out;
+  out = out
     .replace(/([áéíóúůčďěňřšťžý])(?=[A-Z])/g, ch => ch.toLocaleUpperCase('cs'))
     .replace(/(?<=[A-ZÁÉÍÓÚÝŮČĎĚŇŘŠŤŽ]{2})([áéíóúůčďěňřšťžý])(?![a-záéíóúůčďěňřšťžý])/g, ch => ch.toLocaleUpperCase('cs'));
   out = out.replace(/(^|\n|(?<!\.\.)[.!?]\s+|(?:^|[\s\n])["„])([áéíóúůčďěňřšťžý])/g, (match, prefix: string, ch: string) =>
@@ -170,7 +174,7 @@ interface DialogueView {
   alterResource?(key: 'gold' | 'rations', delta: number): boolean;
   /** EVENTS.C Trap_event: a condition and/or damage for the active member, the party or one member; true if it struck. */
   trap?(data: Uint8Array): Promise<boolean>;
-  script?(id: number): Promise<void>;
+  script?(id: number, texts?: readonly string[]): Promise<void>;
   encounter?(group: number, background: number): Promise<string | undefined>;
   dismiss?(member: number, mode: number, returnSlot: number): Promise<boolean>;
   changeIcon?(data: Uint8Array): Promise<void>;
@@ -221,7 +225,7 @@ export async function converse(
     .map(async entry => ({ value: String(entry), label: await system(491 + entry, ['Co víš o...?', 'Co víš o tomto předmětu...?', '', 'Rád bych vás opustil.', 'Rozloučit se.'][entry]) })));
   const faq = { value: String(FAQ), label: await system(500, 'Jaké je tvé povolání?') };
   let defaults: DialogueChoice[] = [faq, ...standard];
-  let fallback: { options: DialogueChoice[]; sourceId: number; showDefaults: boolean } | undefined;
+  let fallback: { options: DialogueChoice[]; extraDefaults: DialogueChoice[]; sourceId: number; showDefaults: boolean } | undefined;
 
   const sameWord = (a: number, b: number) => a === b || Boolean(words[a] && words[a].toLowerCase() === words[b]?.toLowerCase());
 
@@ -281,19 +285,23 @@ export async function converse(
         } else if (data[0] === 4) {
           const id = word(data, 5);
           const parsed = text(set.texts[id] ?? '');
-          // DIALOGUE.C Add_normal_MC_entries: FIRST_NORMAL_MC_ENTRY is 10; BLOK000 is the FAQ/main text, not a choice.
+          // DIALOGUE.C Add_normal_MC_entries: FIRST_NORMAL_MC_ENTRY is 10; BLOK000..BLOK004 inside a NO_DEFAULT node
+          // explicitly enable those default entries with custom labels (Add_some_default_MC_entries, e.g. Argim's BLOK001).
           const normalChoices = parsed.choices.filter(choice => Number(choice.value) >= 10);
+          const extraDefaults = parsed.choices.filter(choice => Number(choice.value) >= 0 && Number(choice.value) <= 4);
           if (data[1] === 13) {
             defaults = parsed.choices;
           } else if (data[1] === 11 || data[1] === 12) {
-            fallback = id === 255 ? undefined : { options: normalChoices, sourceId: id, showDefaults: data[1] === 11 };
+            fallback = id === 255 ? undefined : {
+              options: normalChoices, extraDefaults: data[1] === 12 ? extraDefaults : [], sourceId: id, showDefaults: data[1] === 11,
+            };
           } else if ([2, 3, 10].includes(data[1]) && view.interject) {
             // DIALOGUE.C: the partner's words so far are read first, then the speaker's window opens over them.
             await flush();
             await view.interject(parsed, data[1] === 2 ? { member: data[4] } : data[1] === 3 ? { npc: data[4] } : { active: true });
           } else if ([0, 2, 3, 4, 6, 9, 10].includes(data[1])) {
             if (data[1] === 4 || data[1] === 9) {
-              current = { options: normalChoices, sourceId: id, showDefaults: data[1] === 4 };
+              current = { options: normalChoices, extraDefaults: data[1] === 9 ? extraDefaults : [], sourceId: id, showDefaults: data[1] === 4 };
             }
             lines.push(parsed);
           }
@@ -414,7 +422,7 @@ export async function converse(
           break;
         } else if (data[0] === 29 && view.script) {
           await flush();
-          await view.script(word(data, 6));
+          await view.script(word(data, 6), set.texts);
         } else if (data[0] === 10 && view.encounter) {
           await flush();
           success = await view.encounter(word(data, 6), word(data, 8)) === 'victory';
@@ -437,7 +445,19 @@ export async function converse(
         } else if (data[0] === 26) {
           await flush();
           await view.pause?.(data[1]);
-        } else if ([14, 20].includes(data[0])) {
+        } else if (data[0] === 20) {
+          // DIALOGUE.C Do_give_item: Execute inside an ITEM action removes 1 of the given item and flies it to the partner.
+          if (!data[1] && action.kind === ITEM && action.value !== undefined) {
+            const before = progress.inventory.get(action.value) ?? 0;
+            if (before > 0) {
+              setPackCount(progress, action.value, before - 1);
+              if (view.transferItem) {
+                await flush();
+                await view.transferItem(action.value, -1);
+              }
+            }
+          }
+        } else if (data[0] === 14) {
           // Nested actions do not change the conversation state; an action block inside a chain (set 185) has no handler.
         } else {
           view.diagnostic?.(`Sada rozhovoru ${set.id}, příkaz ${data[0]}/${data[1]} není podporovaný.`);
@@ -446,7 +466,7 @@ export async function converse(
       }
       history.add(historyKey(action));
       const node = current ?? fallback;
-      return { lines, options: node?.options ?? [], sourceId: node?.sourceId ?? -1,
+      return { lines, options: node?.options ?? [], extraDefaults: node?.extraDefaults ?? [], sourceId: node?.sourceId ?? -1,
         showDefaults: node?.showDefaults ?? true, done, departure };
     }
   }
@@ -473,11 +493,14 @@ export async function converse(
     const lines = override ? [override] : result?.lines ?? [];
     const ending = action.kind === FINISH || leaving || result?.done;
     // DIALOGUE.C: the node's answers, an empty line when there are any (Add_normal_MC_entries), the FAQ entry and the
-    // standard entries in their order, so that goodbye comes last (Add_FAQ_MC_entries, Add_default_MC_entries).
+    // standard entries in their order (or Add_some_default_MC_entries in NO_DEFAULT nodes such as Argim's BLOK001).
     const answers = (result?.options ?? []).map(({ value, label }) => ({ value: `answer:${value}`, label }));
-    const standard = result?.showDefaults !== false ? [...defaults]
-      .sort((a, b) => (Number(a.value) === FAQ ? -1 : Number(a.value)) - (Number(b.value) === FAQ ? -1 : Number(b.value)))
-      .map(({ value, label }, index) => ({ value: `default:${value}`, label, ...(index === 0 && answers.length ? { gap: true } : {}) })) : [];
+    const standardSource = result?.showDefaults !== false
+      ? [...defaults].sort((a, b) => (Number(a.value) === FAQ ? -1 : Number(a.value)) - (Number(b.value) === FAQ ? -1 : Number(b.value)))
+      : (result?.extraDefaults ?? []);
+    const standard = standardSource.map(({ value, label }, index) => ({
+      value: `default:${value}`, label, ...(index === 0 && answers.length ? { gap: true } : {}),
+    }));
     const choices = ending ? [] : [...answers, ...standard];
     override = undefined;
     if (!lines.length && !choices.length) {
