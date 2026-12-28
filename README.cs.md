@@ -215,3 +215,28 @@ Na mapě 111 otevřete klávesou **R** dveře na (66, 42) z pole (66, 41). V cho
 [Pravidla taktického boje](docs/ALBION-CHOVANI-HRY.md#boj) popisují příkazy, cílení, průběh kola a kořist.
 
 [Technická analýza formátů a původního enginu](docs/ALBION-PORT-ANALYZA.md)
+
+## Zdroje, repozitáře a poděkování
+
+Port čerpá z následujících původních podkladů, komunitních repozitářů, algoritmů a nástrojů:
+
+### Původní hra a referenční repozitáře
+- **Blue Byte Software / Ubisoft — Albion (1995)** ([GOG.com](https://www.gog.com/en/game/albion)) — původní MS-DOS hra, binární data (`XLDLIBS`, `DRIVERS`, `VIDEO`, `MAIN.EXE` v1.38) a česká i anglická edice.
+- **[jhorneman/albion](https://github.com/jhorneman/albion)** — historické snapshoty C zdrojových kódů (`051195`, `121095`, `221195`) a `3DM.LIB` zveřejněné Juriem Hornemanem; hlavní reference pro herní pravidla, 2D/3D pohyb, události, rozhovory, boj a šířky znaků z `FONT.C`.
+- **[csinkers/ualbion](https://github.com/csinkers/ualbion)** — open-source C# reimplementace Albionu; reference pro binární formáty (`XLD`, `MAPDATA`, `LABDATA`, `PALETTE`, sprity, textové tabulky), mapování assetů (`alb_assets.json`) a profily verzí.
+- **[Dobový průvodce Albionem (GameFAQs)](https://gamefaqs.gamespot.com/pc/196575-albion/faqs/1697)** — orientační průchod kapitolami použitý při sestavování [pokrytí kampaně](docs/ALBION-POKRYTI-KAMPANE.md).
+
+### HD zvětšování, pixel-art a AI pipeline
+- **[IS4Code/AlbionHiRes](https://github.com/IS4Code/AlbionHiRes)** — postup a inspirace pro kontextové zvětšování 2D dlaždic, ESRGAN (`deviantPixelHD_250000.pth`) + odšumění waifu2x a vrácení původních barev (`tools/ai/albion_hires.py`).
+- **[nagadomi/nunif](https://github.com/nagadomi/nunif)** — PyTorch implementace **waifu2x** (`CUnet art`) pro odšumění po ESRGAN v `tools/ai/setup.sh` a `tools/ai/albion_hires.py`.
+- **[chaiNNer-org/spandrel](https://github.com/chaiNNer-org/spandrel)** a **[OpenModelDB](https://openmodeldb.info/)** (výchozí ESRGAN model `deviantPixelHD_250000.pth`, nekomerční licence) — načítání PyTorch super-resolution modelů v `tools/ai/albion_hires.py`.
+- **Hyllianův xBR / 2xBR** a **[joseprio/xBRjs](https://github.com/joseprio/xBRjs)** (`xbr-js`) — offline generování HD balíčku (`tools/export-hd.mjs`) a real-time WebGL 2 shader 2xBR (`src/upscale-gl.ts`).
+- **Google Gemini Image API (`gemini-2.5-flash-image`)** — volitelný skript pro remaster portrétů (`tools/ai/remaster-portraits.mjs`), použitý pro 24 přibalených AI portrétů v `hd/portraits/`.
+
+### Zvuk, video a vývojové nástroje
+- **Miles Sound System (AIL) XMI a Yamaha OPL2 (YM3812) / AdLib FM** — specifikace formátů a čipu použité pro vestavěný XMI sekvencer, načítání nástrojů `ALBISND.OPL`, samplů `WAVELIB0.XLD` a OPL2 FM syntezátor (`src/xmi-player.ts`, `src/audio.ts`).
+- **[Three.js](https://threejs.org/)** (`three`) — WebGL 2 renderer pro 3D mapy (`src/scene.ts`).
+- **[Vite](https://vite.dev/)** a **[TypeScript](https://www.typescriptlang.org/)** — sestavení a typová kontrola.
+- **[sharp](https://sharp.pixelplumbing.com/)** a **[lukeapage/pngjs](https://github.com/lukeapage/pngjs)** — tvorba WebP/PNG atlasů HD textur (`tools/export-hd.mjs`, `tools/import-hd.mjs`).
+- **[FFmpeg](https://ffmpeg.org/)** — volitelný převod Smacker videí (`VIDEO/*.SMK`) do MP4 (`tools/convert-videos.mjs`).
+- **[DOSBox](https://www.dosbox.com/)** — srovnávací ověřování a zachytávání snímků oproti původnímu DOS `MAIN.EXE` (`tools/dosbox/`).

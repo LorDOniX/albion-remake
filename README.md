@@ -155,6 +155,33 @@ Detailed specifications and campaign notes (currently in Czech):
 
 ---
 
+## Sources, Repositories & Credits
+
+This port was built using the following original references, community repositories, algorithms, and tools:
+
+### Original Game & Reverse-Engineering References
+- **Blue Byte Software / Ubisoft — Albion (1995)** ([GOG.com](https://www.gog.com/en/game/albion)) — original MS-DOS game, binary assets (`XLDLIBS`, `DRIVERS`, `VIDEO`, `MAIN.EXE` v1.38), and the Czech/English editions.
+- **[jhorneman/albion](https://github.com/jhorneman/albion)** — historical MS-DOS C source code snapshots (`051195`, `121095`, `221195`) and `3DM.LIB` published by Jurie Horneman; primary reference for game rules, 2D/3D movement, event/dialogue/combat logic, and `FONT.C` glyph widths.
+- **[csinkers/ualbion](https://github.com/csinkers/ualbion)** — open-source C# reimplementation of Albion; referenced for binary asset formats (`XLD`, `MAPDATA`, `LABDATA`, `PALETTE`, sprites, string tables), `alb_assets.json` asset mappings, and version profiles.
+- **[Albion Walkthrough / FAQ (GameFAQs)](https://gamefaqs.gamespot.com/pc/196575-albion/faqs/1697)** — period campaign walkthrough used as a progression reference for [docs/ALBION-POKRYTI-KAMPANE.md](docs/ALBION-POKRYTI-KAMPANE.md).
+
+### HD Upscaling, Pixel Art & AI Pipeline
+- **[IS4Code/AlbionHiRes](https://github.com/IS4Code/AlbionHiRes)** — methodology and workflow for contextual 2D tile upscaling, ESRGAN (`deviantPixelHD_250000.pth`) + waifu2x denoising + original-color restoration (`tools/ai/albion_hires.py`).
+- **[nagadomi/nunif](https://github.com/nagadomi/nunif)** — PyTorch implementation of **waifu2x** (`CUnet art`) used for denoising in `tools/ai/setup.sh` and `tools/ai/albion_hires.py`.
+- **[chaiNNer-org/spandrel](https://github.com/chaiNNer-org/spandrel)** & **[OpenModelDB](https://openmodeldb.info/)** (default ESRGAN model `deviantPixelHD_250000.pth`, non-commercial license) — PyTorch super-resolution model loading in `tools/ai/albion_hires.py`.
+- **Hyllian's xBR / 2xBR** & **[joseprio/xBRjs](https://github.com/joseprio/xBRjs)** (`xbr-js`) — offline HD pack upscaling (`tools/export-hd.mjs`) and the real-time WebGL 2 2xBR shader (`src/upscale-gl.ts`).
+- **Google Gemini Image API (`gemini-2.5-flash-image`)** — optional portrait remastering tool (`tools/ai/remaster-portraits.mjs`) used to create the 24 bundled AI portraits in `hd/portraits/`.
+
+### Audio, Video & Toolchain
+- **Miles Sound System (AIL) XMI & Yamaha OPL2 (YM3812) / AdLib FM** — format and hardware specifications referenced for the built-in browser XMI sequencer, `ALBISND.OPL` timbre loader, `WAVELIB0.XLD` sample playback, and OPL2 FM synthesizer (`src/xmi-player.ts`, `src/audio.ts`).
+- **[Three.js](https://threejs.org/)** (`three`) — WebGL 2 3D dungeon renderer (`src/scene.ts`).
+- **[Vite](https://vite.dev/)** & **[TypeScript](https://www.typescriptlang.org/)** — build system and type checking.
+- **[sharp](https://sharp.pixelplumbing.com/)** & **[lukeapage/pngjs](https://github.com/lukeapage/pngjs)** — WebP/PNG HD texture atlas generation (`tools/export-hd.mjs`, `tools/import-hd.mjs`).
+- **[FFmpeg](https://ffmpeg.org/)** — optional Smacker (`VIDEO/*.SMK`) to MP4 video conversion (`tools/convert-videos.mjs`).
+- **[DOSBox](https://www.dosbox.com/)** — side-by-side reference testing and frame capture against original DOS `MAIN.EXE` (`tools/dosbox/`).
+
+---
+
 ## License
 
 Code, tools, and documentation are licensed under the [MIT License](LICENSE). Original Albion assets remain the property of their copyright holders.
